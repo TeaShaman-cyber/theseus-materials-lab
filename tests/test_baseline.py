@@ -1,6 +1,6 @@
 import unittest
 
-from materials_lab.baseline import radiation_w, junction_cooling_w
+from materials_lab.baseline import junction_cooling_w, radiation_w
 
 
 class BaselineTests(unittest.TestCase):
