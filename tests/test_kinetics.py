@@ -37,3 +37,9 @@ class KineticsTests(unittest.TestCase):
                 cycle_current(*args)
         with self.assertRaises(ValueError):
             cycle_powers(1,.03,.05,310,326,-1)
+
+    def test_nonfinite_energy_or_temperature(self):
+        for ec, ew, cold, hot in ((float("nan"), .05, 310, 326),
+                                  (.03, .05, 310, float("inf"))):
+            with self.assertRaises(ValueError):
+                cycle_current(ec, ew, cold, hot, 1, 1, 1)
