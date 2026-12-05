@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+.coverage*
+.ruff_cache/
+artifacts/
