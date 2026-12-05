@@ -131,3 +131,12 @@ These are conditional design screens, not a prediction of actual active
 transfer, heat lift, area scaling or measured device efficiency.
 Source-data fit, active rate model, direct optical export, NFRHT solver
 replay and nonlinear stability remain open.
+
+With Q=alpha*(1-f)*W and constant coefficients, extra drive increases
+signed load capacity iff alpha*(1-f) > f+G/H. This is an algebraic
+sensitivity condition, not evidence of a realizable constant alpha.
+For the illustrative load 30 W and alpha=0.4, the interface needs
+G <= 0.5375 W/K (1343.75 W/m2/K over 4 cm2), conditional on the other
+fixed assumptions and Th>Tc. Actual rate and entropy constraints also
+need to hold. Increasing pump can otherwise heat the receiver enough
+to reduce useful cooling.
