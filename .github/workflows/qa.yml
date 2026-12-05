@@ -13,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
@@ -21,9 +22,12 @@ jobs:
         run: >-
           python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/qa.lock
       - name: QA and reproducible replay
+        env:
+          MEASURED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$MEASURED_SHA"
           out="$RUNNER_TEMP/materials-evidence"
           mkdir -p "$out"
           export COVERAGE_FILE="$out/coverage-data"
@@ -34,7 +38,7 @@ jobs:
           python -m coverage json --rcfile=QA/coverage.ini -o "$out/coverage.json"
           python -m coverage xml --rcfile=QA/coverage.ini -o "$out/coverage.xml"
           python tools/research/python_crap.py < "$out/coverage.json" > "$out/crap.json"
-          jq -n --arg expected_sha "$(git rev-parse HEAD)" --rawfile report_json "$out/crap.json" --rawfile coverage_json "$out/coverage.json" --rawfile xml "$out/coverage.xml" '{expected_sha:$expected_sha,report_json:$report_json,coverage_json:$coverage_json,xml:$xml}' | python tools/research/sonar_scope.py > "$out/sonar-scope.json"
+          jq -n --arg expected_sha "$MEASURED_SHA" --rawfile report_json "$out/crap.json" --rawfile coverage_json "$out/coverage.json" --rawfile xml "$out/coverage.xml" '{expected_sha:$expected_sha,report_json:$report_json,coverage_json:$coverage_json,xml:$xml}' | python tools/research/sonar_scope.py > "$out/sonar-scope.json"
           python -B -m experiments.baseline > "$out/baseline.json"
           python -B -m experiments.baseline > "$out/replay.json"
           cmp "$out/baseline.json" "$out/replay.json"
@@ -74,14 +78,13 @@ jobs:
       - name: Verify measured tree and coverage points
         id: scope
         env:
-          MEASURED_SHA: ${{ github.sha }}
+          MEASURED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           SCAN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVIDENCE: ${{ runner.temp }}/sonar-evidence
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SCAN_SHA"
-          git fetch --no-tags origin "$MEASURED_SHA"
           jq -n --arg expected_sha "$MEASURED_SHA" --rawfile report_json "$EVIDENCE/crap.json" --rawfile coverage_json "$EVIDENCE/coverage.json" --rawfile xml "$EVIDENCE/coverage.xml" '{expected_sha:$expected_sha,report_json:$report_json,coverage_json:$coverage_json,xml:$xml}' | python3 tools/research/sonar_scope.py > "$EVIDENCE/scan-scope.json"
           exclusions="$(jq -er '.unmeasured_python | join(",")' "$EVIDENCE/scan-scope.json")"
           printf 'exclusions=%s\n' "$exclusions" >> "$GITHUB_OUTPUT"

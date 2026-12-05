@@ -59,3 +59,6 @@ Sonar consumes the same coverage XML only after independent revision,
 tree, file hash and JSON/XML point agreement checks. OIDC is used for
 authentication; fork PRs do not run the authenticated scanner.
 The Sonar gate is read separately; scanner success alone is not gate success.
+
+Both QA and Sonar check out the exact PR head (or event SHA on main).
+Before promotion verify the current base is incorporated; main runs QA again.
