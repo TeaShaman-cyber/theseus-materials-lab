@@ -34,7 +34,7 @@ The single-junction model assumes at most one guided photon per electron.
   compact reproducible evidence needed for accepted conclusions.
 - No paid compute or additional service accounts provisioned by bootstrap.
 - Initial QA: pinned Ruff, branch coverage, unit tests, deterministic replay
-  and whitespace. Mutation/fuzzing, CRAP, Sonar, type checking, solver-specific
+  and whitespace. Mutation/fuzzing, type checking, solver-specific
   verification and independent model review are not yet enabled; adopt
   proportionally when the first real simulator lands. No claim of those gates.
 - Donor: Theseus Math Research Lab QA and Model Usage Lab CPU pilot.
@@ -45,3 +45,20 @@ The single-junction model assumes at most one guided photon per electron.
 Heat-to-photon transduction, spectral material properties and guided extraction.
 Molecular/atomistic and optical simulation environments will be added only
 when an experiment requires them. The baseline does not require network access.
+
+## Quality evidence
+
+Issue #2 extends the baseline with advisory Radon/coverage CRAP, using branch
+coverage when available and line coverage only for functions without branch
+points. Missing or ambiguous function coverage remains UNKNOWN. Coverage
+gate (90%) applies to materials_lab only; QA tooling and replay driver are
+explicitly unmeasured, not credited as covered. The donor adapter and its
+tests are reused from Math Research Lab commit
+494917594716f2e44d6fbb1e24817c406403b056 (schema names preserved).
+Sonar consumes the same coverage XML only after independent revision,
+tree, file hash and JSON/XML point agreement checks. OIDC is used for
+authentication; fork PRs do not run the authenticated scanner.
+The Sonar gate is read separately; scanner success alone is not gate success.
+
+Both QA and Sonar check out the exact PR head (or event SHA on main).
+Before promotion verify the current base is incorporated; main runs QA again.
