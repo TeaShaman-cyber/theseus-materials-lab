@@ -167,3 +167,103 @@ screen at the target temperatures, not a solved operating equilibrium for
 all candidate designs. No direct optical export, measured rate density,
 saturation, fabrication, or optical entropy model. A feasible grid point
 only identifies a conditional design requirement.
+
+## Unified passive-graph and driven-cycle model (#6)
+
+`python3 -B -m experiments.unified_screen` replays the coupled passive/active
+screen. It extends the three-state proxy with explicit state weights,
+reservoir-labelled rates, stationary probabilities, cycle affinity, and a
+separate entropy balance. The output is deterministic JSON; all rates and
+state weights remain hypothetical until measured spectral data are supplied.
+
+For a closed passive thermal graph with node heat capacities `C_i > 0` and
+symmetric edge conductances `G_ij = G_ji >= 0`:
+
+- `C_i dT_i/dt = sum_j G_ij (T_j - T_i)`;
+- the continuous-time generator has `q_ij = G_ij/C_i` and zero row sums;
+- `pi_i = C_i/sum_j C_j` is reversible because
+  `pi_i q_ij = G_ij/sum(C) = pi_j q_ji`;
+- its normalized Dirichlet form is
+  `E(f,f) = sum_edges G_ij (f_i-f_j)^2 / sum_i C_i`;
+- the capacity-weighted temperature-variance derivative is
+  `-sum_edges G_ij (T_i-T_j)^2 <= 0`;
+- passive edge entropy production is
+  `sum_edges G_ij (T_i-T_j)^2/(T_i*T_j) >= 0`.
+- the reversible generator is similar to the symmetric operator
+  `S = diag(sqrt(pi)) Q diag(1/sqrt(pi))`; off diagonal,
+  `S_ij = sqrt(q_ij*q_ji) = G_ij/sqrt(C_i*C_j)`;
+- `S sqrt(pi) = 0`, and `-S` is positive semidefinite. For a connected
+  graph, its smallest positive eigenvalue `lambda_1` gives
+  `dV/dt <= -2*lambda_1*V` for the capacity-weighted temperature variance
+  `V`; its nonzero spectrum controls passive relaxation. A disconnected
+  graph has additional zero modes.
+
+The coupled screen uses conductance inferred from the reported NEMD
+effective-conductivity endpoint for its cold-to-receiver edge. Actual node heat capacities have not been supplied,
+so the experiment reports the reversible generator parametrically and does
+not invent a numeric transient generator. Receiver-to-ambient rejection is
+an open reservoir boundary, not part of the closed reversible graph.
+
+The active proxy has states `0 -> 1 -> 2 -> 0`: cold-bath absorption,
+ideal work input, and hot-bath rejection. With effective state weights
+`g_0,g_1,g_2`, its rate ratios are:
+
+- `k_01/k_10 = (g_1/g_0) exp(-E_c/(k_B T_c))`;
+- `k_12/k_21 = g_2/g_1` for the ideal zero-entropy work edge;
+- `k_20/k_02 = (g_0/g_2) exp((E_c+E_w)/(k_B T_h))`.
+
+The state weights cancel from the cycle affinity
+`A = log(k_01 k_12 k_20/(k_10 k_21 k_02))`
+`  = (E_c+E_w)/(k_B T_h) - E_c/(k_B T_c)`.
+They still change the stationary state probabilities and throughput. The
+stationary distribution is computed from the three rooted spanning-tree
+weights; the same rates define a row-generator and equal stationary current
+on all three edges. For signed cycle current `J` per site and `N` sites:
+
+- cold extraction `Q_c = J N E_c`;
+- work draw `W = J N E_w`;
+- hot rejection `Q_h = J N (E_c+E_w) = Q_c + W`;
+- cycle reservoir entropy production `Sdot = k_B J N A = Q_h/T_h - Q_c/T_c`.
+
+The experiment caps the active site fraction so positive cycle work does not
+exceed the available pump-work budget. Unused work is explicitly dumped at
+the hot receiver; it is not counted a second time as active-cycle work.
+The active-stage entropy check includes that unused-work dump and is reported
+separately from cycle entropy and passive-link entropy production. Reverse
+cycles are not dispatched and recovered work is not credited.
+
+The cross-disciplinary bridge is explicit in Repo Search. In the
+`openai-ten-proofs-metric-codes` corpus at source revision
+`94bc0feb6a9ff12c7d31d6de640a725c9d43d2b6`,
+`HigherHierarchyBoxChannels.symmetric_probability_eq_trueGrid`
+(`MetricCodes.lean`, lines 54657–54732) identifies
+`sqrt(P_ij*P_ji)` with a symmetric graph adjacency. The associated
+`actualYoungHilbertGraph` constructor (lines 55612–55740) requires
+nonnegativity and weighted balance, plus a positive unit eigenvector for that
+symmetric operator; it does not require row normalization of its `probability`
+weights. Its other Hilbert-space and Clebsch conditions remain specific to
+the representation construction. The box-level
+`BoxRepresentationData.detailed_balance` theorem (lines 55913–55932) uses
+Young-space dimensions as the reversible vertex weights; that is the source
+of the state-weight/multiplicity analogy, not a claim that those dimensions
+are physical densities of states.
+
+For our thermal graph, choose `tau <= 1/max_i(-q_ii)` and uniformize the
+continuous-time generator: `P = I + tau*Q`. Then `P` is nonnegative,
+row-stochastic and reversible. Its symmetric conjugate is exactly
+`A_ij = sqrt(P_ij*P_ji)`, with positive unit eigenvector `sqrt(pi)` and
+eigenvalue `1`. This matches the positive eigenvector equation in the
+representation-theory construction, now with an explicitly normalized
+physical kernel. The remaining Hilbert-space and Clebsch conditions of that
+theorem are domain-specific and are not claimed for the thermal graph. The continuous
+symmetric generator above retains the diagonal and carries the relaxation
+spectrum. This is a structural correspondence, not a claim that the
+representation probabilities are a thermal transition kernel.
+
+The `(1,2,4)` state-weight case is only a synthetic multiplicity sensitivity,
+not a fitted density of states. The unit-weight case preserves the earlier
+three-state screen. The model remains a classical kinetic proxy: no coherent
+dynamics, saturation, measured rate density, photon export, or device-scale
+validation is claimed. The representation-theory Repo Search result supplies
+a weighted detailed-balance identity, not a row-normalized Markov kernel;
+that distinction is retained rather than inferred from the theorem name.
