@@ -1,0 +1,189 @@
+{
+  "license": "CC0-1.0",
+  "records": [
+    {
+      "comments": null,
+      "conditions": null,
+      "material": "GaAs",
+      "path": "database/data/main/GaAs/nk/Adachi.yml",
+      "points": [
+        {
+          "brackets": [
+            [
+              0.8645,
+              3.5964,
+              0.045715
+            ],
+            [
+              0.88275,
+              3.5665,
+              0.017586
+            ]
+          ],
+          "wavelength_um": 0.87
+        }
+      ],
+      "reference": "S. Adachi.\nOptical dispersion relations for GaP, GaAs, GaSb, InP, InAs, InSb, Al<sub>x</sub>Ga<sub>1\u2212x</sub>As, and In<sub>1\u2212x</sub>Ga<sub>x</sub>As<sub>y</sub>P<sub>1\u2212y</sub>.\n<a href=\"https://doi.org/10.1063/1.343580\"><i>J. Appl. Phys.</i> <b>66</b>, 6030-6040 (1989)</a><br>\n[<a href=\"https://github.com/polyanskiy/refractiveindex.info-scripts/blob/main/scripts/Adachi%201989%20-%20GaAs.py\">Calculation script (Python)</a>]\n",
+      "sha256": "6a19ef5e42ec29c82b551bd32b9aee7b40dafb0fcc433c79d4283f733f0db89d",
+      "source": "Adachi.yml"
+    },
+    {
+      "comments": "Fit of author's experimental data to a simplified model of the interband transitions (MDF). Room Temperature.\n",
+      "conditions": null,
+      "material": "GaAs",
+      "path": "database/data/main/GaAs/nk/Ozaki.yml",
+      "points": [
+        {
+          "brackets": [
+            [
+              0.86747,
+              3.6347,
+              0.10392
+            ],
+            [
+              0.87286,
+              3.6277,
+              0.09523
+            ]
+          ],
+          "wavelength_um": 0.87
+        }
+      ],
+      "reference": "S. Ozaki and S. Adachi.\nSpectroscopic ellipsometry and thermoreflectance of GaAs.\n<a href=\"https://doi.org/10.1063/1.359966\"><i>J. Appl. Phys.</i> <b>78</b>, 3380-3386 (1995)</a><br>\n[<a href=\"https://github.com/polyanskiy/refractiveindex.info-scripts/blob/main/scripts/Ozaki%201995%20-%20GaAs.py\">Calculation script (Python)</a>]\n",
+      "sha256": "efd141e7f2b66dfbfdea765ca87b046abad290a5dc103cc936e0776530d73328",
+      "source": "Ozaki.yml"
+    },
+    {
+      "comments": null,
+      "conditions": null,
+      "material": "InP",
+      "path": "database/data/main/InP/nk/Adachi.yml",
+      "points": [
+        {
+          "brackets": [
+            [
+              0.90179,
+              3.4419,
+              0.086742
+            ],
+            [
+              0.92166,
+              3.4137,
+              0.0069603
+            ]
+          ],
+          "wavelength_um": 0.92
+        }
+      ],
+      "reference": "S. Adachi.\nOptical dispersion relations for GaP, GaAs, GaSb, InP, InAs, InSb, Al<sub>x</sub>Ga<sub>1\u2212x</sub>As, and In<sub>1\u2212x</sub>Ga<sub>x</sub>As<sub>y</sub>P<sub>1\u2212y</sub>.\n<a href=\"https://doi.org/10.1063/1.343580\"><i>J. Appl. Phys.</i> <b>66</b>, 6030-6040 (1989)</a><br>\n[<a href=\"https://github.com/polyanskiy/refractiveindex.info-scripts/blob/main/scripts/Adachi%201989%20-%20InP.py\">Calculation script (Python)</a>]\n",
+      "sha256": "d20b6bf702aae5c29cb7b3f1c47f9624ab02f81a5ba8e9cfb02ebd59da2615df",
+      "source": "Adachi.yml"
+    },
+    {
+      "comments": "100 nm thick film deposited by plasma-enchased CVD with certain recipe as an example. Optical properties of SiN films produced by different deposition methods and process parameters can be found in the reference.\n",
+      "conditions": {
+        "film_thickness": "100e-9",
+        "substrate": "Si"
+      },
+      "material": "Si3N4",
+      "path": "database/data/main/Si3N4/nk/Beliaev.yml",
+      "points": [
+        {
+          "brackets": [
+            [
+              0.86945,
+              2.00251,
+              0.0
+            ],
+            [
+              0.87103,
+              2.00244,
+              0.0
+            ]
+          ],
+          "wavelength_um": 0.87
+        },
+        {
+          "brackets": [
+            [
+              0.91975,
+              2.0006,
+              0.0
+            ],
+            [
+              0.92132,
+              2.00055,
+              0.0
+            ]
+          ],
+          "wavelength_um": 0.92
+        }
+      ],
+      "reference": "L. Yu. Beliaev, E. Shkondin, A. V. Lavrinenko, O. Takayama.\nOptical, structural and composition properties of silicon nitride films deposited by reactive radio-frequency sputtering, low pressure and plasma-enhanced chemical vapor deposition.\n<a href=\"https://doi.org/10.1016/j.tsf.2022.139568\"><i>Thin Solid Films</i> <b>763</b>, 139568 (2022)</a>\n(Numerical data kindly provided by Osamu Takayama)\n",
+      "sha256": "0d945ad20141a13972d99b6f99a801f9aef88de34e91512fc5ec2dfb3ea2f6fc",
+      "source": "Beliaev.yml"
+    },
+    {
+      "comments": "<b>Film:</b> prepared by ALD, 350 nm TiO<sub>2</sub>. See <a href=\\https://doi.org/10.1088/0957-4484/26/2/024003\">Ratzsch et al. <i>Nanotechnology</i> <b>26</b>, 024003 (2015)</a>.<br>\n<b>Measurement:</b> ellipsometer Jobin Yvon UVISEL2 VUV: 1.5\u20138.7 eV; ellipsometer Jobin Yvon UVISEL: 0.6\u20136.5 eV; ellipsometer Woollam IRVASE: 300\u20136500 cm<sup>-1</sup>; spectrophotometer McPhersom VUVas 2000: 5.6\u201310.3 eV; spectrophotometer Perkin Elmer Lambda 1050: 0.5-6.7 eV; spectrophotometer Bruker Vertex 80v: 80-7500 cm<sup>-1</sup>.<br>\n<b>Fit model:</b> universal dispersion model. See <a href=\"https://doi.org/10.1364/AO.54.009108\">Franta et al. <i>Appl. Opt.</i> <b>54</b>, 9108\u20139119 (2015)</a>.\"\n",
+      "conditions": {
+        "film_thickness": "350e-9"
+      },
+      "material": "TiO2",
+      "path": "database/data/main/TiO2/nk/Siefke.yml",
+      "points": [
+        {
+          "brackets": [
+            [
+              0.865638021,
+              2.330048145,
+              0.0
+            ],
+            [
+              0.870635404,
+              2.329301957,
+              0.0
+            ]
+          ],
+          "wavelength_um": 0.87
+        },
+        {
+          "brackets": [
+            [
+              0.916930299,
+              2.32296051,
+              0.0
+            ],
+            [
+              0.922223795,
+              2.322294958,
+              0.0
+            ]
+          ],
+          "wavelength_um": 0.92
+        }
+      ],
+      "reference": "T. Siefke, S. Kroker, K. Pfeiffer, O. Puffky, K. Dietrich, D. Franta, I. Ohl\u00eddal, A. Szeghalmi, E.-B. Kley, A. T\u00fcnnermann.\nMaterials pushing the application limits of wire grid polarizers further into the deep ultraviolet spectral range.\n<a href=\"https://doi.org/10.1002/adom.201600250\"><i>Adv. Opt. Mater.</i> <b>4</b>, 1780\u20131786 (2016)</a>\n(Numerical data kindly provided by Thomas Siefke)\n",
+      "sha256": "9b03947949e54cd98f58a989bd031a5fddb1a36a9d9f7fd64d5ff2bd68c2885c",
+      "source": "Siefke.yml"
+    },
+    {
+      "comments": "Fused silica, 20 \u00b0C\n",
+      "conditions": {
+        "temperature": 293
+      },
+      "formula": {
+        "coefficients": "0 0.6961663 0.0684043 0.4079426 0.1162414 0.8974794 9.896161",
+        "type": "formula 1",
+        "wavelength_range": "0.21 6.7"
+      },
+      "material": "SiO2",
+      "path": "database/data/main/SiO2/nk/Malitson.yml",
+      "points": [],
+      "reference": "1) I. H. Malitson.\nInterspecimen comparison of the refractive index of fused silica.\n<a href=\"https://doi.org/10.1364/JOSA.55.001205\"><i>J. Opt. Soc. Am.</i> <b>55</b>, 1205-1208 (1965)</a><br>\n2) C. Z. Tan.\nDetermination of refractive index of silica glass for infrared wavelengths by IR spectroscopy.\n<a href=\"https://doi.org/10.1016/S0022-3093(97)00438-9\"><i>J. Non-Cryst. Solids</i> <b>223</b>, 158-163 (1998)</a><br>\n* Sellmeier formula is reported in Ref. 1 for the 0.21\u20133.71 \u03bcm wavelength range. Ref. 2 verifies the validity of the formula up to 6.7 \u03bcm.\n",
+      "sha256": "c587670f397241ecb93a1af3279d6fe7ed67888e587e399074b0eab729c92b52",
+      "source": "Malitson.yml"
+    }
+  ],
+  "revision": "e6d15e364f70de1cad8a96a20f75689f2fba8b21",
+  "source": "https://github.com/polyanskiy/refractiveindex.info-database"
+}
