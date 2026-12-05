@@ -31,7 +31,7 @@ jobs:
           out="$RUNNER_TEMP/materials-evidence"
           mkdir -p "$out"
           export COVERAGE_FILE="$out/coverage-data"
-          python -m ruff check --no-cache materials_lab experiments tests/test_baseline.py
+          python -m ruff check --no-cache materials_lab experiments tests/test_baseline.py tests/test_optics.py
           python -m ruff check --config QA/ruff-donor.toml --no-cache tools/research tests/test_python_crap.py tests/test_sonar_scope.py
           python -B -m coverage run --rcfile=QA/coverage.ini -m unittest discover -s tests -v
           python -m coverage report --rcfile=QA/coverage.ini --fail-under=90
@@ -42,6 +42,9 @@ jobs:
           python -B -m experiments.baseline > "$out/baseline.json"
           python -B -m experiments.baseline > "$out/replay.json"
           cmp "$out/baseline.json" "$out/replay.json"
+          python -B -m experiments.optical_screen > "$out/optical-screen.json"
+          python -B -m experiments.optical_screen > "$out/optical-replay.json"
+          cmp "$out/optical-screen.json" "$out/optical-replay.json"
           git rev-parse HEAD > "$out/revision.txt"
           python --version > "$out/runtime.txt"
           python -m pip freeze >> "$out/runtime.txt"

@@ -62,3 +62,29 @@ The Sonar gate is read separately; scanner success alone is not gate success.
 
 Both QA and Sonar check out the exact PR head (or event SHA on main).
 Before promotion verify the current base is incorporated; main runs QA again.
+
+## Optical extraction screen (#4)
+
+`python3 -B -m experiments.optical_screen` runs offline using a small CC0
+fixture from refractiveindex.info (source revision, file SHA256, interpolation
+brackets and sample notes in `data/optical_screen.json`). No solver downloads.
+The calculation uses normal-incidence complex Fresnel reflection and bulk
+absorption separately from the transparent multilayer proxy. For the latter,
+coherent recursive amplitudes are equivalent to transfer matrices (Byrnes,
+https://arxiv.org/abs/1603.02720). The isotropic one-face/one-encounter integral
+averages s and p over solid angle, not Lambertian incident flux. Midpoint
+quadrature at 512 and 2048 samples reports a convergence diagnostic, not a
+certified error bound. Intermediate evanescent propagation is unsupported.
+All films use real-index proxies; measured/tabulated k is reported separately.
+No extrapolation, actual guide-mode coupling, recycling, temperature sweep,
+or net cooling inference. Thickness is set independently at each design
+wavelength, not a broadband optimization. Near-edge optical constants differ
+by source and neither semiconductor record here establishes operating CPU
+temperature. Film data describe specific samples, not a fabrication recipe.
+
+The central result: an approximately quarter-wave TiO2 layer can largely
+remove normal reflection at the design wavelength, but a planar interface
+still restricts accessible transverse optical momentum. The one-encounter
+isotropic escape fractions remain only around 4%. Next: model extraction
+geometry and photon recycling with internal yield/absorption; no assertion
+that an anti-reflection film alone enables practical CPU cooling.
