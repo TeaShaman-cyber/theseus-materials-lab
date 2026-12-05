@@ -88,3 +88,46 @@ still restricts accessible transverse optical momentum. The one-encounter
 isotropic escape fractions remain only around 4%. Next: model extraction
 geometry and photon recycling with internal yield/absorption; no assertion
 that an anti-reflection film alone enables practical CPU cooling.
+
+## Coupled heat extraction screen (#6)
+
+Run `python3 -B -m experiments.coupled_screen` offline. Two isothermal
+regions with constant conductances G (interface) and H (receiver to ambient),
+external load L, drive W treated as ideal work, cold parasitic fraction f,
+and active extraction Q. No optical output or direct cold-to-ambient path
+in this deliberately reduced model; all remaining drive is rejected hot.
+
+Stored-energy rates:
+- cold: L + f W + G(Th - Tc) - Q
+- hot: Q + (1-f) W - G(Th - Tc) - H(Th - Ta)
+
+Sum = L + W - H(Th - Ta). At steady state,
+Th = Ta + (L+W)/H and Q_required = L + f W + G(Th-Tc).
+The signed load capacity for a fixed Q is
+(Q - f W - G(Ta-Tc+W/H))/(1+G/H). Negative capacity does not represent
+a realizable positive load. Negative required transfer means passive
+transfer already exceeds target cooling, not a negative pump.
+
+Necessary ideal-work entropy check for active stage:
+(Q+(1-f)W)/Th - Q/Tc >= 0. Negative rejects that stage operating point;
+nonnegative is not a feasibility proof. For an optical drive this
+zero-entropy work idealization is optimistic and does not model photon entropy.
+Passive interface entropy is G(Th-Tc)^2/(Th Tc), nonnegative for G>=0.
+For fixed powers and G,H>0, positive thermal capacities Cc,Ch, deviations
+x,y from equilibrium have Lyapunov function V=(Cc*x^2+Ch*y^2)/2 and
+dV/dt=-G(x-y)^2-H*y^2<0 away from equilibrium. This does not establish
+stability of a temperature-dependent active stage.
+
+Fig. 2g of Lin et al., Nature (2026),
+https://doi.org/10.1038/s41586-026-10662-w ; institutional copy
+https://itcc.nju.edu.cn/interface/publications/40.pdf :
+NEMD effective conductivity 1.08e-3 W/m/K at 0.66 nm and
+9.29e-7 at 1.30 nm. Convert g=k/d and G=g*A. No interpolation or
+new NEMD solver calculation. Hypothetical 4 cm2 area, pump 100 W,
+cold parasitic fraction 0.01, H=5 W/K, Tc=310 K, Ta=300 K.
+At L=30 W, Th=326 K. Q_required ~10503.73 W versus 35.57 W;
+the former violates the ideal-work stage entropy inequality.
+These are conditional design screens, not a prediction of actual active
+transfer, heat lift, area scaling or measured device efficiency.
+Source-data fit, active rate model, direct optical export, NFRHT solver
+replay and nonlinear stability remain open.
