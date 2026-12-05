@@ -3,7 +3,13 @@ import json
 import math
 from pathlib import Path
 
-from materials_lab.optics import absorption_per_um, escape_fraction, interpolate_nk, planar_rt, reflectance
+from materials_lab.optics import (
+    absorption_per_um,
+    escape_fraction,
+    interpolate_nk,
+    planar_rt,
+    reflectance,
+)
 
 DATA = Path(__file__).resolve().parents[1] / "data/optical_screen.json"
 
@@ -38,17 +44,18 @@ def run():
             r,t = planar_rt(n,ns,layers,w,0,"s")
             coarse = escape_fraction(n,ns,layers,w,512)
             fine = escape_fraction(n,ns,layers,w,2048)
-            results.append(dict(
-                material=source["material"],source=source["source"],wavelength_um=w,
-                semiconductor_n=n,semiconductor_k=k,silica_n=ns,
-                bulk_absorption_per_um=absorption_per_um(w,k),
-                absorbing_bare_normal_r=reflectance(n,k,ns),
-                design=name,layers_um=layers,film_k_data=kf,
-                transparent_normal_r=r,transparent_normal_t=t,
-                one_face_escape_fraction=fine,quadrature_delta=abs(fine-coarse),
-            ))
-    return dict(schema=1,revision=fixture["revision"],
-                scope="transparent proxy, isotropic directions, one face/encounter; no recycling, guide modes, material gain or heat lift",results=results)
+            results.append({
+                "material": source["material"], "source": source["source"], "wavelength_um": w,
+                "semiconductor_n": n, "semiconductor_k": k, "silica_n": ns,
+                "bulk_absorption_per_um": absorption_per_um(w, k),
+                "absorbing_bare_normal_r": reflectance(n, k, ns),
+                "design": name, "layers_um": layers, "film_k_data": kf,
+                "transparent_normal_r": r, "transparent_normal_t": t,
+                "one_face_escape_fraction": fine, "quadrature_delta": abs(fine-coarse),
+            })
+    return {"schema": 1, "revision": fixture["revision"],
+            "scope": "transparent proxy, isotropic directions, one face/encounter; no recycling, guide modes, material gain or heat lift",
+            "results": results}
 
 
 if __name__ == "__main__":
