@@ -127,7 +127,9 @@ class KineticsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cycle_current(.03, .05, 310, 326, 0, 1, 1, (1, 0, 1))
         with self.assertRaises(ValueError):
-            cycle_stationary_distribution((1, 1, 0, 1, 1, 1))
+            cycle_stationary_distribution((0, 0, 0, 0, 0, 0))
+        self.assertAlmostEqual(
+            sum(cycle_stationary_distribution((1, 1, 0, 1, 1, 1))), 1)
 
     def test_cycle_numeric_range_and_noniterable_inputs(self):
         from materials_lab.kinetics import (
@@ -153,3 +155,31 @@ class KineticsTests(unittest.TestCase):
     def test_cycle_power_overflow_is_rejected(self):
         with self.assertRaises(ValueError):
             cycle_powers(1e308, .03, .05, 310, 326, 1e308)
+
+    def test_reverse_rate_underflow_preserves_finite_current(self):
+        from materials_lab.kinetics import (
+            cycle_affinity,
+            cycle_affinity_from_energies,
+            cycle_current_from_rates,
+            cycle_generator,
+            cycle_rates,
+            cycle_stationary_distribution,
+        )
+
+        args = (.03, .8, 10, 12, 1e12, 1e12, 1e12)
+        rates = cycle_rates(*args)
+        self.assertEqual(rates.hot_up, 0)
+        current = cycle_current_from_rates(rates)
+        self.assertAlmostEqual(current, 0.00025324693, places=10)
+        self.assertAlmostEqual(cycle_current(*args), current)
+        affinity = cycle_affinity_from_energies(*args[:4])
+        self.assertTrue(math.isfinite(affinity))
+        with self.assertRaisesRegex(ValueError, "rate underflow"):
+            cycle_affinity(rates)
+        stationary = cycle_stationary_distribution(rates)
+        generator = cycle_generator(rates)
+        self.assertAlmostEqual(sum(stationary), 1)
+        for column in range(3):
+            self.assertAlmostEqual(sum(stationary[row] * generator[row][column]
+                                       for row in range(3)), 0, delta=1e-12)
+        self.assertGreaterEqual(cycle_powers(current, *args[:4], 100)[3], 0)

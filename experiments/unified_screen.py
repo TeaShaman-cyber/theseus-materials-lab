@@ -3,7 +3,7 @@ import json
 
 from materials_lab.coupled import active_entropy, required_active, thermal_rates
 from materials_lab.kinetics import (
-    cycle_affinity,
+    cycle_affinity_from_energies,
     cycle_current_from_rates,
     cycle_powers,
     cycle_rates,
@@ -16,7 +16,7 @@ def _evaluate(ec, ew, degeneracies, cold, hot, ambient, load, pump,
               cold_fraction, conductance, rejection, sites, kc, kw, kh):
     rates = cycle_rates(ec, ew, cold, hot, kc, kw, kh, degeneracies)
     current = cycle_current_from_rates(rates)
-    affinity = cycle_affinity(rates)
+    affinity = cycle_affinity_from_energies(ec, ew, cold, hot)
     stationary = cycle_stationary_distribution(rates)
     q, work, hot_rejection, cycle_entropy = cycle_powers(
         current, ec, ew, cold, hot, sites)

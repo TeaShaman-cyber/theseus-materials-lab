@@ -30,8 +30,8 @@ def _validated_rates(rates):
         values = tuple(rates)
     except TypeError as exc:
         raise ValueError("six finite positive transition rates required") from exc
-    if len(values) != 6 or not all(isfinite(x) and x > 0 for x in values):
-        raise ValueError("six finite positive transition rates required")
+    if len(values) != 6 or not all(isfinite(x) and x >= 0 for x in values):
+        raise ValueError("six finite nonnegative transition rates required")
     return values
 
 
@@ -73,6 +73,8 @@ def cycle_rates(ec, ew, cold, hot, kc, kw, kh, degeneracies=(1, 1, 1)):
 def _tree_weights(rates):
     a, b, c, d, e, f = _validated_rates(rates)
     scale = max(a, b, c, d, e, f)
+    if scale == 0:
+        raise ValueError("at least one positive transition rate required")
     a, b, c, d, e, f = (rate / scale for rate in (a, b, c, d, e, f))
     roots = (
         b * e + c * e + b * d,
@@ -86,8 +88,11 @@ def _tree_weights(rates):
 
 
 def cycle_current_from_rates(rates):
-    """Return signed stationary cycle current in cycles/s/site."""
-    _, total, scale, scaled = _tree_weights(rates)
+    """Return signed stationary cycle current, allowing underflowed zero rates."""
+    values = _validated_rates(rates)
+    if max(values) == 0:
+        return 0.0
+    _, total, scale, scaled = _tree_weights(values)
     a, b, c, d, e, f = scaled
     return scale * (a * c * e - b * d * f) / total
 
@@ -108,9 +113,17 @@ def cycle_generator(rates):
 
 
 def cycle_affinity(rates):
-    """Return dimensionless log forward/reverse rate-product ratio."""
+    """Return log rate-product ratio when every rate is numerically nonzero."""
     a, b, c, d, e, f = _validated_rates(rates)
+    if min(a, b, c, d, e, f) == 0:
+        raise ValueError("rate underflow: compute affinity from energies instead")
     return log(a) + log(c) + log(e) - log(b) - log(d) - log(f)
+
+
+def cycle_affinity_from_energies(ec, ew, cold, hot):
+    """Return exact model affinity without taking logs of underflowed rates."""
+    _validate(ec, ew, cold, hot)
+    return (ec + ew) / (KB_EV * hot) - ec / (KB_EV * cold)
 
 
 def cycle_entropy_production(current, affinity, sites):
@@ -144,5 +157,5 @@ def cycle_powers(current, ec, ew, cold, hot, sites):
     h = q + w
     if not all(isfinite(value) for value in (q, w, h)):
         raise ValueError("cycle power exceeds finite numeric range")
-    affinity = (ec + ew) / (KB_EV * hot) - ec / (KB_EV * cold)
+    affinity = cycle_affinity_from_energies(ec, ew, cold, hot)
     return q, w, h, cycle_entropy_production(current, affinity, sites)
