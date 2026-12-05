@@ -1,0 +1,47 @@
+name: Research QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Install pinned QA dependencies
+        run: >-
+          python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/qa.lock
+      - name: QA and reproducible replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/materials-evidence"
+          mkdir -p "$out"
+          export COVERAGE_FILE="$out/coverage-data"
+          python -m ruff check --no-cache materials_lab experiments tests
+          python -B -m coverage run --branch --source=materials_lab -m unittest discover -s tests -v
+          python -m coverage report --fail-under=90
+          python -m coverage json -o "$out/coverage.json"
+          python -B -m experiments.baseline > "$out/baseline.json"
+          python -B -m experiments.baseline > "$out/replay.json"
+          cmp "$out/baseline.json" "$out/replay.json"
+          git rev-parse HEAD > "$out/revision.txt"
+          python --version > "$out/runtime.txt"
+          python -m pip freeze >> "$out/runtime.txt"
+          git diff --check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: materials-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/materials-evidence
+          if-no-files-found: warn
+          retention-days: 7
