@@ -140,3 +140,30 @@ G <= 0.5375 W/K (1343.75 W/m2/K over 4 cm2), conditional on the other
 fixed assumptions and Th>Tc. Actual rate and entropy constraints also
 need to hold. Increasing pump can otherwise heat the receiver enough
 to reduce useful cooling.
+
+
+## Three-state kinetic proxy (#6)
+
+`python3 -B -m experiments.kinetic_screen` scans an independent-site
+classical Markov cycle 0 -> 1 -> 2 -> 0. Cold transition absorbs ec;
+symmetric ideal work edge supplies ew; hot transition rejects ec+ew.
+Reverse thermal rates obey local detailed balance. The matrix-tree
+stationary current is (a*c*e-b*d*f)/sum(all nine rooted tree weights),
+with forward rates a,c,e and reverse b,d,f. Bath entropy per forward
+cycle is (ec+ew)/Th-ec/Tc (in eV/K). Hence current and entropy have the
+same sign, and the cycle stalls at the reversible boundary. References:
+https://doi.org/10.1038/srep03949 and https://doi.org/10.1103/PhysRevE.101.062121
+for the general three-level refrigerator family, not this parameterization.
+This is a classical rate proxy, not a coherent quantum simulation.
+
+The scan holds downward and symmetric drive rates at 1e12/s and site
+density at 1e16/m2, entirely assumed independent parameters. The cold
+gap is NOT the measured Arrhenius activation barrier of Lin et al.
+Scan 1–300 meV and compare 50 meV ideal work with 1.5 eV energy supplied
+per net cycle (one absorbed optical quantum in a hypothetical no-reuse
+scheme). Limit active site count to available 99 W work; unused work is
+rejected hot as in the earlier fixed 100 W budget. This produces a capacity
+screen at the target temperatures, not a solved operating equilibrium for
+all candidate designs. No direct optical export, measured rate density,
+saturation, fabrication, or optical entropy model. A feasible grid point
+only identifies a conditional design requirement.
