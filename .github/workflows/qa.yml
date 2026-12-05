@@ -1,7 +1,7 @@
 name: Research QA
 on:
   push:
-    branches: [main, bootstrap/reproducibility]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -18,7 +18,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install pinned QA dependencies
-        run: python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/qa.lock
+        run: >-
+          python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/qa.lock
       - name: QA and reproducible replay
         shell: bash
         run: |
