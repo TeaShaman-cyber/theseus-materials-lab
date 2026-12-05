@@ -1,7 +1,7 @@
 name: Research QA
 on:
   push:
-    branches: [main]
+    branches: [main, bootstrap/reproducibility]
   pull_request:
   workflow_dispatch:
 permissions:
