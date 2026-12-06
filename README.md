@@ -491,3 +491,48 @@ No point exhibits inversion. Scaling independent modes to device
 power requires physical mode-count and oscillator-strength evidence;
 do not extrapolate to watts by assuming unlimited independent modes.
 No diffraction/mode-volume, coherent-field or material calibration.
+
+## Four-state carrier cycle: separate lower-level evacuation (#6)
+
+Run `python -B -m experiments.four_level_screen`. The model separates
+cold heat absorption, ideal work, optical emission, and hot reset.
+Related physical motivation: https://pmc.ncbi.nlm.nih.gov/articles/PMC3649417/
+and https://doi.org/10.1103/PhysRevLett.98.240601. This is a stationary
+hypothetical rate model, not a reproduced experimental laser.
+
+```mermaid
+flowchart LR
+ A["Ground"] <-->|"Cold heat Q"| B["Intermediate"]
+ B <-->|"Ideal work W"| C["Upper optical state"]
+ C <-->|"Photon E"| D["Lower optical state"]
+ D <-->|"Hot reset H"| A
+```
+
+Energies are 0,Q,Q+W,H, with E=Q+W-H>0. Q is an aggregate cold
+energy gap, not a single measured phonon. The equal-degeneracy
+cycle has cold upward ratio a=exp(-Q/kTc), symmetric work rates,
+hot reverse ratio b=exp(-H/kTh), and optical rates B(n+1), B*n.
+The three nonoptical reference rates are one, B=.01. The stationary
+probabilities follow from the directed spanning-tree sum.
+For per-site current j the nonoptical edges give p1=a*p0-j,
+p2=a*p0-2j and p3=b*p0+j. Thus inversion p2-p3=(a-b)*p0-3j.
+Inversion implies positive optical current, hence a>b and necessarily
+H>Q*Th/Tc. This is not a sufficient condition, nor a bound on all
+multilevel architectures.
+
+The photon port exchanges with a thermal reservoir at Th.
+The signed steady currents satisfy Q*j+W*j=H*j+E*j, with net work
+recovery assumed for reverse cycles. Both output channels terminate
+at Th, so the reservoir entropy rate is (H+E)*j/Th-Q*j/Tc.
+No coherence, actual transition rates, or device power is inferred.
+
+The 72-point grid uses Q=96 meV, Tc/Th=310/326 K, ten independent
+sites per mode, nine hot reset gaps, two work choices and four
+output rates. Positive inversion occurs in 32 points; the necessary
+reset energy exceeds 100.95484 meV. For fixed W=50 meV inversion
+requires E<45.04516 meV; for E=146 meV it requires W>150.95484 meV.
+At Qcold=35.57 W this means hot reset heat above 37.40587 W.
+These are scaled energy ratios, not demonstrated power levels.
+Validated scope is the sampled parameter range and unit-test cases;
+arbitrarily extreme finite floating-point inputs are not certified.
+The noninverted radiative-export architecture remains an alternative.
