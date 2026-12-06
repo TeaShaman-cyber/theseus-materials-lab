@@ -386,3 +386,58 @@ established coupling mechanism. Energies 18/16/2 meV, fixed baths
 310/326 K, R/gamma=.2 and all rate/escape ratios are illustrative.
 The output reports normalized mode rates and required mode-count
 times gamma, not a measured density of resonant modes.
+
+## Thermal carrier ladder and separate energy export (#6)
+
+The proposed quantum cascade cooler (simulation,
+https://doi.org/10.1103/PhysRevApplied.21.054010) and cascading double
+quantum well electron-temperature experiment
+(https://doi.org/10.1103/PhysRevApplied.22.034012) motivate a minimal
+reversible thermal ladder. Neither establishes this device architecture.
+
+Run `python -B -m experiments.carrier_ladder_screen`.
+States 0..N are separated by a fixed energy gap epsilon. Thermal up/down
+rates u,d obey u/d=exp(-epsilon/(kB*Tc)). A driven terminal reset N->0
+at rate r takes ideal work W0 and exports energy N*epsilon+W0.
+Its one-way assumption is optimistic: this is not a realized optical
+transition. At stationarity the same cycle current J traverses all
+edges, u*p_i-d*p_(i+1)=J=r*p_N. Backward recurrence and normalization
+give the exact stationary current. In particular p_N <= (u/d)^N*p_0,
+so J <= r*exp(-N*epsilon/(kB*Tc)). Accumulated heat per completed cycle
+grows linearly but the throughput upper bound decays exponentially.
+
+For a separate two-bath thermodynamic reference, allow the reverse reset
+0->N with rate r*exp(-(N*epsilon+W0)/(kB*Th)), assuming an ideal work
+source and hot thermal reservoir. The resulting signed cycle affinity is
+(N*epsilon+W0)/(kB*Th)-N*epsilon/(kB*Tc).
+Writing a=u/d, b=reverse_reset/r and S_N=sum_(i=0)^(N-1) a^i,
+the stationary current satisfies
+J/p_0=d*r*(a^N-b)/(d+r*S_N).
+Obtain p_N/p_0=(d*a^N+r*b*S_N)/(d+r*S_N) and all intermediate
+weights by positive interpolation. Normalizing yields the finite-reset
+current. This reference obeys detailed balance at zero affinity, and
+reverses on negative affinity; it is NOT a guided photon rate model.
+
+The illustrative 100 W work budget is enforced by scaling active site
+count, not by assuming that excess energy can be recovered. In the
+one-way screen Qcold+W=escaped+local_dump, with unescaped energy
+thermalized at the receiver. If both optical termination and local dump
+are thermalized at Th, entropy per cycle of the two baths must be
+nonnegative: (N*epsilon+W0)/Th-N*epsilon/Tc >= 0.
+No entropy of traveling light or actual optical output coupling is
+computed. The separate finite thermal-reset reference does not imply
+the same guided export efficiency. Negative currents are not dispatched.
+
+The grid uses Tc=310 K, Th=326 K, epsilon=16 meV, d=r=1e12/s,
+4e12 independent sites, W0=50 or 1500 meV, N=1..100, escape=.99.
+All rate/density/work values are hypothetical; the old 35.57 W active
+target is a comparison only. At W0=50 meV the best sampled budgeted
+one-way and finite-reference heat lift is 192 W at N=6, with 146 meV
+output quantum in the one-way screen (mid-IR, NOT a visible photon).
+At W0=1500 meV both best values are 12.8 W at N=12, below target.
+Climbing to a 1.5 eV output with 50 meV work would need at least
+91 steps, far beyond the useful throughput and entropy window of
+this model. Independent upward steps are not a generic bound on
+coherently driven or differently structured cascades. No real device
+equilibrium, rate calibration, parasitic leakage, saturation, momentum
+selection or physical output mechanism is claimed.
