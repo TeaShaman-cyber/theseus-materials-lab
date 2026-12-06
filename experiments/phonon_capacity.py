@@ -64,8 +64,8 @@ def run(path):
     results = []
     for nac in (False, True):
         phonon = phonopy.load(path / "phonopy_disp.yaml",
-                              force_constants_filename=path / "FORCE_CONSTANTS_881",
-                              born_filename=path / "BORN" if nac else None,
+                              force_constants_filename=str(path / "FORCE_CONSTANTS_881"),
+                              born_filename=str(path / "BORN") if nac else None,
                               is_nac=nac, symmetrize_fc=False)
         if len(phonon.primitive) != 3 or bool(phonon.nac_params is not None) != nac:
             raise ValueError("unexpected primitive cell or NAC state")
