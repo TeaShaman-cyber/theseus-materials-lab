@@ -25,8 +25,7 @@ Reproduce from the two raw archives:
 
 ```sh
 python -B -m experiments.phonix_yag_audit \
-  --unrelaxed /path/to/mp-3050.tar.gz \
-  --volume-relaxed /path/to/mp-3050-volrelax.tar.gz
+  --archive-dir /path/to/phonix-yag-issue6-20261206
 ```
 
 The full compact output, including mesh and temperature breakdowns and archive hashes, is `data/phonix-yag-audit.json`.

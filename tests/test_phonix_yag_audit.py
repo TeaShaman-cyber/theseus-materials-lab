@@ -7,6 +7,7 @@ from pathlib import Path
 from experiments.phonix_yag_audit import (
     CM1_TO_MEV,
     RTA_TAU_PS_CM1,
+    _resolve_archive,
     parse_gamma_blocks,
     parse_isotope_linewidths,
     parse_qpoint_weights,
@@ -146,6 +147,24 @@ class PhonixYagAuditTests(unittest.TestCase):
             summary["temperatures"]["300"]["q_weighted_median_lifetime_ps"],
             tau_q2,
         )
+
+
+
+    def test_archive_path_rejects_parent_traversal_and_symlink_escape(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "archives"
+            root.mkdir()
+            expected = root / "mp-3050.tar.gz"
+            expected.write_bytes(b"fixture")
+            self.assertEqual(_resolve_archive(root, "mp-3050.tar.gz"), expected.resolve())
+            with self.assertRaises(ValueError):
+                _resolve_archive(root, "../mp-3050.tar.gz")
+            outside = Path(directory) / "outside.tar.gz"
+            outside.write_bytes(b"outside")
+            escaped = root / "mp-3050-volrelax.tar.gz"
+            escaped.symlink_to(outside)
+            with self.assertRaises(ValueError):
+                _resolve_archive(root, "mp-3050-volrelax.tar.gz")
 
 
 

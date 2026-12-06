@@ -21,6 +21,7 @@ BAND_MAX_MEV = 51.0
 ISOTOPE_OUTLIER_CM1 = 1e3
 MESHES = ("5x5x5", "6x6x6", "7x7x7")
 TEMPERATURES_K = (300, 500)
+ARCHIVE_NAMES = {"unrelaxed": "mp-3050.tar.gz", "volume_relaxed": "mp-3050-volrelax.tar.gz"}
 
 
 def _section_lines(text, name):
@@ -272,35 +273,46 @@ def summarize_mesh(archive, mesh):
     }
 
 
-def _sha256(path):
+def _resolve_archive(archive_dir, archive_name):
+    root = Path(archive_dir).resolve(strict=True)
+    if not root.is_dir() or archive_name not in ARCHIVE_NAMES.values():
+        raise ValueError("archive directory and allowlisted archive name required")
+    path = (root / archive_name).resolve(strict=True)
+    if not path.is_relative_to(root) or not path.is_file() or path.suffixes[-2:] != [".tar", ".gz"]:
+        raise ValueError("archive must be a regular tar.gz file inside the selected archive directory")
+    return path
+
+
+def _sha256(archive_dir, archive_name):
+    path = _resolve_archive(archive_dir, archive_name)
     digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
+    with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
 
 
-def summarize_archive(path, variant):
-    path = Path(path)
+def summarize_archive(archive_dir, archive_name, variant):
+    path = _resolve_archive(archive_dir, archive_name)
     with tarfile.open(path, mode="r:gz") as archive:
         meshes = {mesh: summarize_mesh(archive, mesh) for mesh in MESHES}
     return {
         "variant": variant,
         "archive_name": path.name,
-        "archive_sha256": _sha256(path),
+        "archive_sha256": _sha256(archive_dir, archive_name),
         "meshes": meshes,
     }
 
 
-def run(unrelaxed_archive, volume_relaxed_archive):
+def run(archive_dir):
     return {
         "schema": 1,
         "source": "Phonix v2026.03.28.1",
         "material": "Y3Al5O12 (YAG), mp-3050",
         "calculation": "3ph_lasso RTA with isotope linewidths",
         "variants": {
-            "unrelaxed": summarize_archive(unrelaxed_archive, "unrelaxed"),
-            "volume_relaxed": summarize_archive(volume_relaxed_archive, "volume_relaxed"),
+            "unrelaxed": summarize_archive(archive_dir, ARCHIVE_NAMES["unrelaxed"], "unrelaxed"),
+            "volume_relaxed": summarize_archive(archive_dir, ARCHIVE_NAMES["volume_relaxed"], "volume_relaxed"),
         },
         "limitations": [
             "The archive has three-phonon LASSO data only; no four-phonon result was present.",
@@ -314,10 +326,9 @@ def run(unrelaxed_archive, volume_relaxed_archive):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--unrelaxed", required=True, type=Path)
-    parser.add_argument("--volume-relaxed", required=True, type=Path)
+    parser.add_argument("--archive-dir", required=True, type=Path)
     args = parser.parse_args()
-    print(json.dumps(run(args.unrelaxed, args.volume_relaxed), indent=2, sort_keys=True, allow_nan=False))
+    print(json.dumps(run(args.archive_dir), indent=2, sort_keys=True, allow_nan=False))
 
 
 if __name__ == "__main__":
