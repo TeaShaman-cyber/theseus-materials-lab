@@ -349,3 +349,40 @@ triplet. No calibrated matrix elements, pump, photon conversion, actual
 cooling power or COP are inferred. For realistic use, resolve resonant
 triplets, mode densities, replenishment and extraction rates under the
 same temperature and drive conditions.
+
+## Finite Stokes/anti-Stokes sink (#6)
+
+Run `python -B -m experiments.optical_sink_screen`.
+The fixed daughter-bath proxy now removes parent phonons at A_minus*n
+and creates them at A_plus*(n+1). This is a weak-scattering rate model,
+inspired by sideband cooling (https://doi.org/10.1103/PhysRevX.12.021062,
+https://doi.org/10.1038/s42005-021-00599-z), not proof of optical coupling
+to an atomic K-point phonon. With nonnegative net optical damping,
+stationary n=(gamma*neq+R*nB*nC+A_plus)/
+(gamma+R*(1+nB+nC)+A_minus-A_plus).
+For gamma,R,ncrit>0, reversal requires
+A_minus*ncrit-A_plus*(ncrit+1)>gamma*(neq-ncrit).
+For neq>ncrit no drive amplitude with fixed A_plus/A_minus >=
+ncrit/(1+ncrit) can reverse the channel.
+
+Each anti-Stokes event consumes one pump quantum Ep and emits Ep+EA;
+each Stokes event consumes Ep and emits Ep-EA. The cold heat extraction
+is -EB*J, and gross hot bath extraction is EA*gamma*(neq-n)-EC*J.
+Escaped output equals escape fraction times emitted power; the rest
+thermalizes at the receiver. The signed cold+net hot heat+scattered
+pump equals escaped output at steady occupation. No unscattered pump
+absorption, electrical conversion losses, reabsorption cycles, photon
+entropy or source work accounting are included. This is a necessary
+energy screen, not a second-law certification or COP prediction.
+
+For cooling n<ncrit<neq, net inverse events cannot exceed anti-Stokes
+events, since replenishment and Stokes creation also feed the parent.
+Consequently Qcold/P_scattered <= EB/Ep (single-pass, no reuse).
+The 35.57 W target is retained only for comparison with the earlier
+thermal screen; optical escape changes receiver rejection, so that
+earlier receiver balance is NOT a solved operating point here.
+The 50 meV pump is a hypothetical low-frequency quantum, not an
+established coupling mechanism. Energies 18/16/2 meV, fixed baths
+310/326 K, R/gamma=.2 and all rate/escape ratios are illustrative.
+The output reports normalized mode rates and required mode-count
+times gamma, not a measured density of resonant modes.
