@@ -286,3 +286,27 @@ is below -0.1 THz. This is a diagnostic, not a certified error bound.
 Isolated harmonic monolayer Cv does not establish the heat capacity of
 supported heterostructures, CPU or receiving nodes. No device spectral gap
 is inferred from this dataset alone.
+
+## WSe2 archived DFPT mesh (#6)
+
+Lin, Poncé and Marzari, https://doi.org/10.1038/s41524-022-00920-6;
+Materials Cloud https://doi.org/10.24435/materialscloud:gf-3n.
+Use `python -B -m experiments.wse2_capacity /path/to/2D_database.aiida`.
+The script checks the archive SHA-256, reads the pinned WSe2 force-constant
+node's cell/identity, and parses its linked original DFPT dynamical matrices.
+All 10 irreducible stars are expanded by their listed Cartesian wavevectors,
+with the 64 distinct 8x8x1 points verified. This avoids integrating a
+high-symmetry band path as though it were a Brillouin-zone mesh. The
+three raw negative Gamma acoustic frequencies are treated as zero only
+in the Gamma-corrected estimate (the authors' corrected band-path output
+independently reports three Gamma zeros); the excluded-mode estimate is
+also reported. Negative modes elsewhere are rejected, not repaired.
+This is a local correction, not the authors' full invariance-corrected
+spectrum. The nested 4x4 subset is a quadrature diagnostic, not a dense-grid
+convergence guarantee. The maximum sampled phonon energy is not a certified
+global spectral maximum. The output is a harmonic isolated-sheet estimate,
+not a supported heterostructure or processor heat capacity.
+
+CI downloads the 52.5 MiB archive transiently and retains only compact
+derived output and replay receipts for seven days; no upstream archive
+is vendored or redistributed. No new runtime dependencies.
