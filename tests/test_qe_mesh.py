@@ -43,3 +43,15 @@ class QeMeshTests(unittest.TestCase):
                       (0, 1): (-1, 2, 3, 4, 5, 6, 7, 8, 9)}):
             with self.assertRaises(ValueError):
                 gamma_zero_mesh(mesh)
+
+    def test_malformed_and_nonfinite_data(self):
+        with self.assertRaisesRegex(ValueError, "diagonalization"):
+            parse_star("no diagonalization")
+        with self.assertRaisesRegex(ValueError, "nonfinite wavevector"):
+            parse_star(star(["1e309 0 0"], range(1, 10)))
+        with self.assertRaisesRegex(ValueError, "nonfinite frequency"):
+            parse_star(star(["0 0 0"], [*range(1, 9), "1e309"]))
+        gamma = (0, 0, 0, 4, 5, 6, 7, 8, 9)
+        for row in ((1,), (1, 2, 3, 4, 5, 6, 7, 8, float("nan"))):
+            with self.assertRaisesRegex(ValueError, "invalid phonon branches"):
+                gamma_zero_mesh({(0, 0): gamma, (0, 1): row})
