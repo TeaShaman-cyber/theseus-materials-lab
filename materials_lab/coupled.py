@@ -1,6 +1,8 @@
 """Two-region steady heat balances; ideal-work drive, no optical export yet."""
 from math import isfinite
 
+from materials_lab.passive import passive_heat_flows
+
 
 def _check(pump, cold_fraction, conductance, rejection, *temps):
     values = (pump, cold_fraction, conductance, rejection, *temps)
@@ -43,9 +45,9 @@ def thermal_rates(cold, hot, ambient, load, pump, cold_fraction, conductance,
     _check(pump, cold_fraction, conductance, rejection, cold, hot, ambient)
     _nonnegative(load)
     _nonnegative(active)
-    backflow = conductance * (hot - cold)
-    return (load + cold_fraction * pump + backflow - active,
-            active + (1 - cold_fraction) * pump - backflow - rejection * (hot - ambient))
+    cold_flow, hot_flow = passive_heat_flows((cold, hot), ((0, 1, conductance),))
+    return (load + cold_fraction * pump + cold_flow - active,
+            active + (1 - cold_fraction) * pump + hot_flow - rejection * (hot - ambient))
 
 
 def active_entropy(cold, hot, active, work):
