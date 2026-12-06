@@ -1,10 +1,10 @@
 name: Phonon calibration
 on:
   pull_request:
-    paths: ['experiments/phonon_capacity.py', 'materials_lab/heat_capacity.py', 'requirements/phonon.lock', '.github/workflows/phonon.yml']
+    paths: ['experiments/phonon_capacity.py', 'experiments/wse2_capacity.py', 'materials_lab/qe_mesh.py', 'materials_lab/heat_capacity.py', 'requirements/phonon.lock', '.github/workflows/phonon.yml']
   push:
     branches: [main]
-    paths: ['experiments/phonon_capacity.py', 'materials_lab/heat_capacity.py', 'requirements/phonon.lock', '.github/workflows/phonon.yml']
+    paths: ['experiments/phonon_capacity.py', 'experiments/wse2_capacity.py', 'materials_lab/qe_mesh.py', 'materials_lab/heat_capacity.py', 'requirements/phonon.lock', '.github/workflows/phonon.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +34,17 @@ jobs:
           python -m pip freeze > "$out/runtime.txt"
           python -B -m experiments.phonon_capacity > "$out/capacity.json"
           cat "$out/capacity.json"
+      - name: WSe2 archived DFPT mesh replay
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/phonon-evidence"
+          source="$RUNNER_TEMP/wse2.aiida"
+          trap 'rm -f "$source"' EXIT
+          curl -fLsS --max-time 60 --max-filesize 60000000 https://archive.materialscloud.org/api/records/w53pw-wkq82/files/2D_database.aiida/content -o "$source"
+          python -B -m experiments.wse2_capacity "$source" > "$out/wse2-capacity.json"
+          python -B -m experiments.wse2_capacity "$source" > "$out/wse2-replay.json"
+          cmp "$out/wse2-capacity.json" "$out/wse2-replay.json"
+          cat "$out/wse2-capacity.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
