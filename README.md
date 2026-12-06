@@ -441,3 +441,53 @@ this model. Independent upward steps are not a generic bound on
 coherently driven or differently structured cascades. No real device
 equilibrium, rate calibration, parasitic leakage, saturation, momentum
 selection or physical output mechanism is claimed.
+
+## Cavity photon balance of the thermal ladder (#6)
+
+Run `python -B -m experiments.cavity_balance_screen`.
+Inspired by Sandner & Ritsch, https://doi.org/10.1103/PhysRevLett.109.193601,
+and the Einstein rate description of emission and absorption in
+https://doi.org/10.1002/lpor.202300366. This is our own mean-field
+stationary model, not a reproduction of the six-level coherent system.
+
+For an N-step equal-degeneracy thermal ladder, a=exp(-gap/(kB*Tc)).
+Its terminal reset supplies ideal work W0 (reverse events recover it)
+and releases E=N*gap+W0. At mean photon number n, forward and backward
+rates are r=B*(n+1)+L and s=B*n+L*b, respectively, with nonradiative
+hot-bath rate L and b=exp(-E/(kB*Th)). With S=sum a^i, i=0..N-1,
+the stationary terminal/bottom population ratio is
+pN/p0=(d*a^N+s*S)/(d+r*S). This is a convex combination of a^N and s/r,
+both below one for positive energies, so this ladder cannot invert its
+terminal transition. Increasing photon occupancy is NOT equivalent to
+creating laser gain. An independently pumped multilevel architecture
+or a different population mechanism would be required.
+
+For M independent sites per photon mode, Jrad=M*B*((n+1)*pN-n*p0)
+and Jnr=M*L*(pN-b*p0). The photon residual is
+Jrad-(kout+kloss)*(n-nhot), where nhot is the Bose occupation at E, Th.
+The stationary root is bracketed between zero and the larger of nhot
+and Bose(N*gap,Tc). Substitution shows Jrad(n) is a linear-fractional
+function with positive intercept and negative numerator slope, and a
+positive nondecreasing denominator: strictly decreasing for ordinary
+positive parameters. Bisection determines its unique intersection
+with the increasing port-loss line. This establishes stationary
+uniqueness, not stability of the full dynamical equations.
+
+Qcold=N*gap*(Jrad+Jnr), W=W0*(Jrad+Jnr),
+Qguide=E*kout*(n-nhot), Qlocal=E*(kloss*(n-nhot)+Jnr).
+All rates signed, per independent photon mode. Qcold+W=Qguide+Qlocal.
+Both output ports and nonradiative rejection are thermalized at Th;
+bath entropy rate=(Qguide+Qlocal)/Th-Qcold/Tc. This is not entropy
+of a coherent beam, nor proof of dynamical stability or actual
+optical coupling. The ideal reversible work exchange is imposed.
+
+The 90-point screen uses N=6, gap=16meV, W0=50meV, Tc/Th=310/326K,
+d=1e12/s, B/d=.1, M=1/10/100, kout/d=.001/.01/.1/1/10,
+kloss/d=0/.01/.1, L/d=0/.1. All rates/site densities are hypothetical.
+At M=10 without parasitic loss or nonradiative decay, increasing
+kout/d from .001 to 10 reduces n from .02821 to .00637 and increases
+cold heat per mode from 3.48e-13 to 1.24e-10 W.
+No point exhibits inversion. Scaling independent modes to device
+power requires physical mode-count and oscillator-strength evidence;
+do not extrapolate to watts by assuming unlimited independent modes.
+No diffraction/mode-volume, coherent-field or material calibration.
