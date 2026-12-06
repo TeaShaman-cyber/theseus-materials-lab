@@ -1,0 +1,345 @@
+{
+  "calculation": "3ph_lasso RTA with isotope linewidths",
+  "limitations": [
+    "The archive has three-phonon LASSO data only; no four-phonon result was present.",
+    "RTA mode lifetimes are first-order proxies for mode-to-bath relaxation, not direct measurements of tau_v.",
+    "A small set of extremely large isotope linewidths is flagged for alternate-smearing and mesh audit.",
+    "The undoped YAG host is not a calibrated Yb:YAG emitter; q/branch coupling and mode overlap remain unknown.",
+    "The CSV MFP[nm] column is documented by Phonix as having a 1000x error and is not used."
+  ],
+  "material": "Y3Al5O12 (YAG), mp-3050",
+  "schema": 1,
+  "source": "Phonix v2026.03.28.1",
+  "variants": {
+    "unrelaxed": {
+      "archive_name": "mp-3050.tar.gz",
+      "archive_sha256": "9ff560314f5539c633043ec761a3169c59c1a20023ec6e627d8c4b8306599e14",
+      "meshes": {
+        "5x5x5": {
+          "qpoint_weight_sum": 1.0,
+          "qpoints": 10,
+          "temperatures": {
+            "300": {
+              "anomalous_isotope_rows": 11,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                10
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.00339060453963,
+                50.978582869778954
+              ],
+              "q_weighted_mean_lifetime_ps": 1.0906252780798888,
+              "q_weighted_median_3ph_only_ps": 1.1951134723960632,
+              "q_weighted_median_clean_isotope_ps": 1.162836,
+              "q_weighted_median_lifetime_ps": 1.1484697,
+              "rows": 88,
+              "temperature_k": 300,
+              "zero_3ph_linewidth_rows": 0
+            },
+            "500": {
+              "anomalous_isotope_rows": 11,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                10
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.00339060453963,
+                50.978582869778954
+              ],
+              "q_weighted_mean_lifetime_ps": 0.6083520426945999,
+              "q_weighted_median_3ph_only_ps": 0.6561654069487189,
+              "q_weighted_median_clean_isotope_ps": 0.64610109,
+              "q_weighted_median_lifetime_ps": 0.63399311,
+              "rows": 88,
+              "temperature_k": 500,
+              "zero_3ph_linewidth_rows": 0
+            }
+          }
+        },
+        "6x6x6": {
+          "qpoint_weight_sum": 1.000003,
+          "qpoints": 16,
+          "temperatures": {
+            "300": {
+              "anomalous_isotope_rows": 22,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                9,
+                15
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.00339060453963,
+                50.995196752369
+              ],
+              "q_weighted_mean_lifetime_ps": 1.0226143301958008,
+              "q_weighted_median_3ph_only_ps": 1.181774309145063,
+              "q_weighted_median_clean_isotope_ps": 1.1688155,
+              "q_weighted_median_lifetime_ps": 1.1658905,
+              "rows": 139,
+              "temperature_k": 300,
+              "zero_3ph_linewidth_rows": 0
+            },
+            "500": {
+              "anomalous_isotope_rows": 22,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                9,
+                15
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.00339060453963,
+                50.995196752369
+              ],
+              "q_weighted_mean_lifetime_ps": 0.5697024788288577,
+              "q_weighted_median_3ph_only_ps": 0.6531654652024026,
+              "q_weighted_median_clean_isotope_ps": 0.6482051,
+              "q_weighted_median_lifetime_ps": 0.64461893,
+              "rows": 139,
+              "temperature_k": 500,
+              "zero_3ph_linewidth_rows": 0
+            }
+          }
+        },
+        "7x7x7": {
+          "qpoint_weight_sum": 1.000002,
+          "qpoints": 20,
+          "temperatures": {
+            "300": {
+              "anomalous_isotope_rows": 15,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                20
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.00339060453963,
+                50.99916424671886
+              ],
+              "q_weighted_mean_lifetime_ps": 1.1399288878684533,
+              "q_weighted_median_3ph_only_ps": 1.2048726227491637,
+              "q_weighted_median_clean_isotope_ps": 1.1963443,
+              "q_weighted_median_lifetime_ps": 1.1888467,
+              "rows": 180,
+              "temperature_k": 300,
+              "zero_3ph_linewidth_rows": 0
+            },
+            "500": {
+              "anomalous_isotope_rows": 15,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                20
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.00339060453963,
+                50.99916424671886
+              ],
+              "q_weighted_mean_lifetime_ps": 0.635164323665918,
+              "q_weighted_median_3ph_only_ps": 0.6668405259019392,
+              "q_weighted_median_clean_isotope_ps": 0.66513868,
+              "q_weighted_median_lifetime_ps": 0.65777029,
+              "rows": 180,
+              "temperature_k": 500,
+              "zero_3ph_linewidth_rows": 0
+            }
+          }
+        }
+      },
+      "variant": "unrelaxed"
+    },
+    "volume_relaxed": {
+      "archive_name": "mp-3050-volrelax.tar.gz",
+      "archive_sha256": "5a522babcce0ba5a2d0fa923b89e613acf6e4c84781fd48975b0298cedab2845",
+      "meshes": {
+        "5x5x5": {
+          "qpoint_weight_sum": 1.0,
+          "qpoints": 10,
+          "temperatures": {
+            "300": {
+              "anomalous_isotope_rows": 14,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                10
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.01405324560489,
+                50.98416215870844
+              ],
+              "q_weighted_mean_lifetime_ps": 1.0277906873996248,
+              "q_weighted_median_3ph_only_ps": 1.1624139401981135,
+              "q_weighted_median_clean_isotope_ps": 1.1386487,
+              "q_weighted_median_lifetime_ps": 1.1267637,
+              "rows": 88,
+              "temperature_k": 300,
+              "zero_3ph_linewidth_rows": 0
+            },
+            "500": {
+              "anomalous_isotope_rows": 14,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                10
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.01405324560489,
+                50.98416215870844
+              ],
+              "q_weighted_mean_lifetime_ps": 0.5733449480948117,
+              "q_weighted_median_3ph_only_ps": 0.6392277326648268,
+              "q_weighted_median_clean_isotope_ps": 0.63044775,
+              "q_weighted_median_lifetime_ps": 0.62714113,
+              "rows": 88,
+              "temperature_k": 500,
+              "zero_3ph_linewidth_rows": 0
+            }
+          }
+        },
+        "6x6x6": {
+          "qpoint_weight_sum": 1.000003,
+          "qpoints": 16,
+          "temperatures": {
+            "300": {
+              "anomalous_isotope_rows": 24,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                9,
+                15
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.00971379865973,
+                50.99457683137683
+              ],
+              "q_weighted_mean_lifetime_ps": 1.0080316791605461,
+              "q_weighted_median_3ph_only_ps": 1.1873671933081344,
+              "q_weighted_median_clean_isotope_ps": 1.1808819,
+              "q_weighted_median_lifetime_ps": 1.1512889,
+              "rows": 134,
+              "temperature_k": 300,
+              "zero_3ph_linewidth_rows": 0
+            },
+            "500": {
+              "anomalous_isotope_rows": 24,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                9,
+                15
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.00971379865973,
+                50.99457683137683
+              ],
+              "q_weighted_mean_lifetime_ps": 0.5604799866357472,
+              "q_weighted_median_3ph_only_ps": 0.6520327313503596,
+              "q_weighted_median_clean_isotope_ps": 0.65148822,
+              "q_weighted_median_lifetime_ps": 0.63610031,
+              "rows": 134,
+              "temperature_k": 500,
+              "zero_3ph_linewidth_rows": 0
+            }
+          }
+        },
+        "7x7x7": {
+          "qpoint_weight_sum": 1.000002,
+          "qpoints": 20,
+          "temperatures": {
+            "300": {
+              "anomalous_isotope_rows": 13,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                20
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.01008575125503,
+                50.95638969825941
+              ],
+              "q_weighted_mean_lifetime_ps": 1.139912816543564,
+              "q_weighted_median_3ph_only_ps": 1.200659819522345,
+              "q_weighted_median_clean_isotope_ps": 1.1853333,
+              "q_weighted_median_lifetime_ps": 1.1799544,
+              "rows": 175,
+              "temperature_k": 300,
+              "zero_3ph_linewidth_rows": 0
+            },
+            "500": {
+              "anomalous_isotope_rows": 13,
+              "anomalous_isotope_threshold_cm1": 1000.0,
+              "anomalous_qpoints": [
+                2,
+                20
+              ],
+              "band_mev": [
+                49.0,
+                51.0
+              ],
+              "frequency_range_mev": [
+                49.01008575125503,
+                50.95638969825941
+              ],
+              "q_weighted_mean_lifetime_ps": 0.6340668413119507,
+              "q_weighted_median_3ph_only_ps": 0.6649095672757788,
+              "q_weighted_median_clean_isotope_ps": 0.66069551,
+              "q_weighted_median_lifetime_ps": 0.65537248,
+              "rows": 175,
+              "temperature_k": 500,
+              "zero_3ph_linewidth_rows": 0
+            }
+          }
+        }
+      },
+      "variant": "volume_relaxed"
+    }
+  }
+}
