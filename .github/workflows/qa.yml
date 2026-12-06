@@ -31,7 +31,7 @@ jobs:
           out="$RUNNER_TEMP/materials-evidence"
           mkdir -p "$out"
           export COVERAGE_FILE="$out/coverage-data"
-          python -m ruff check --no-cache materials_lab experiments tests/test_baseline.py tests/test_optics.py tests/test_coupled.py tests/test_kinetics.py tests/test_passive.py tests/test_unified_screen.py
+          python -m ruff check --no-cache materials_lab experiments tests/test_baseline.py tests/test_optics.py tests/test_coupled.py tests/test_kinetics.py tests/test_passive.py tests/test_unified_screen.py tests/test_heat_capacity.py
           python -m ruff check --config QA/ruff-donor.toml --no-cache tools/research tests/test_python_crap.py tests/test_sonar_scope.py
           python -B -m coverage run --rcfile=QA/coverage.ini -m unittest discover -s tests -v
           python -m coverage report --rcfile=QA/coverage.ini --fail-under=90

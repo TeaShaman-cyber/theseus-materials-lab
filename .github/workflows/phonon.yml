@@ -1,0 +1,42 @@
+name: Phonon calibration
+on:
+  pull_request:
+    paths: ['experiments/phonon_capacity.py', 'materials_lab/heat_capacity.py', 'requirements/phonon.lock', '.github/workflows/phonon.yml']
+  push:
+    branches: [main]
+    paths: ['experiments/phonon_capacity.py', 'materials_lab/heat_capacity.py', 'requirements/phonon.lock', '.github/workflows/phonon.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  phonon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - run: >-
+          python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/phonon.lock
+      - name: Harmonic full-mesh calculation and independent sum
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/phonon-evidence"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/revision.txt"
+          python -m pip freeze > "$out/runtime.txt"
+          python -B -m experiments.phonon_capacity > "$out/capacity.json"
+          cat "$out/capacity.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: phonon-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/phonon-evidence
+          retention-days: 7

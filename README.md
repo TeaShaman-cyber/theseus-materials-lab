@@ -267,3 +267,22 @@ dynamics, saturation, measured rate density, photon export, or device-scale
 validation is claimed. The representation-theory Repo Search result supplies
 a weighted detailed-balance identity, not a row-normalized Markov kernel;
 that distinction is retained rather than inferred from the theorem name.
+
+## MoSe2 harmonic sheet heat capacity (#6)
+
+Phonon Olympics (https://doi.org/10.1063/5.0289819), pinned upstream revision
+`0640f07735059be9717a7565c2a0f22dc0da7a17`, phono3py expert user's
+8x8x1 harmonic force constants. Run `python -B -m experiments.phonon_capacity`
+with the separate hash-locked Linux Python 3.12 environment on CI. Public
+upstream inputs are downloaded and hash-checked, not vendored (no declared
+repository license). No DFT or third-order calculation. The full 20, 40,
+80 mesh sequence compares NAC off/on; conventional slab NAC is a sensitivity,
+not a validated isolated-2D long-range correction. Independent harmonic sum
+checks Phonopy's molar Cv converted per primitive-cell area. Nonpositive modes
+are excluded from both estimates; their maximum classical contribution is
+reported, not interpreted as physical imaginary-mode heat capacity. A screen
+passes only if the final mesh difference is below 1% and no sampled frequency
+is below -0.1 THz. This is a diagnostic, not a certified error bound.
+Isolated harmonic monolayer Cv does not establish the heat capacity of
+supported heterostructures, CPU or receiving nodes. No device spectral gap
+is inferred from this dataset alone.
