@@ -536,3 +536,119 @@ These are scaled energy ratios, not demonstrated power levels.
 Validated scope is the sampled parameter range and unit-test cases;
 arbitrarily extreme finite floating-point inputs are not certified.
 The noninverted radiative-export architecture remains an alternative.
+
+## Continuous Purcell drain with Stokes backflow (#6)
+
+Run `python -B -m experiments.purcell_cooling_screen`.
+This joins the two-level CW anti-Stokes rate proxy to a cavity-assisted
+radiative drain while keeping useful optical outcoupling separate from
+internal cavity and nonradiative losses. It is a bath-clamped, weak-coupling
+rate model, not a simulation of a particular fabricated cooler.
+
+Physical starting points: Bashkirov's extended-crystal model
+(https://www1.jinr.ru/Pepan_letters/panl_2_2007/17_bashk.pdf),
+Stupatskaya & Tarelnik (2010, full text)
+(https://www.mathnet.ru/links/6e5c78d0bc5636a6cc87df3bc349a4ae/vsgu205.pdf),
+and the cavity-emitter rate/outcoupling review
+(https://doi.org/10.1002/adfm.202315936). The 2010 paper explicitly says
+its Eq. (1) is not closed until equations for the optical coherences
+are added; those equations are omitted from the publication. Its reduced
+Eq. (2) is a further approximation, not a complete numerical closure.
+The body explicitly says the equations for the optical coherences are
+omitted, while the abstract/conclusion describe the system as closed; this
+internal inconsistency is retained. The paper defines W_c through the mean
+raising/lowering operator (optical coherence), not as the inversion itself,
+so the same sign in dW_c/dt and dn/dt alone does not prove an energy-balance
+violation. Bashkirov (2007) calls its reduced equations (7)–(9) closed and
+drops noncollective terms in Eq. (9); the extracted definition of W as a
+sum of R+ operators conflicts with its interpretation as population
+inversion and initial condition W(0)=N. Resolve the original notation before
+claiming an exact reproduction of the collective model.
+
+For a two-level emitter with excited fraction p and fixed phonon occupation n,
+let A=sigma_eff*I/Ep be the pump-induced sideband rate, where
+Ep=E0-Omega. Anti-Stokes absorption is R_AS=A*n*(1-p), and reverse
+Stokes emission is R_S=A*(n+1)*p. The stationary population obeys
+
+`dp/dt = R_AS - R_S - Gamma*p`,
+
+`p = A*n / (A*(2*n+1) + Gamma)`,
+
+`J = R_AS - R_S = Gamma*p`.
+
+Split the total decay into bare radiative gamma_r, cavity-assisted
+radiative gamma_c=F_eff*gamma_r, and nonradiative gamma_nr:
+`Gamma=gamma_r+gamma_c+gamma_nr`. The useful photon rate is
+`Gamma_use=eta_bg*gamma_r+eta_c*gamma_c`, where
+`eta_c=kappa_out/(kappa_out+kappa_internal)`.
+The effective useful yield is `eta_eff=Gamma_use/Gamma`.
+
+At steady state each net sideband cycle absorbs one pump quantum Ep,
+removes one phonon Omega and produces one transition-energy quantum E0.
+If non-useful optical decay thermalizes in the cold body, then
+`P_cold=Omega*J`, `P_pump=Ep*J`,
+`P_out=E0*Gamma_use*p`, and
+`P_local=E0*(Gamma-Gamma_use)*p` (multiply by ion density for W/cm3).
+The signed ledger closes: `P_cold+P_pump=P_out+P_local`.
+Net cooling is `P_net=P_cold-P_local=P_out-P_pump` and requires
+
+`eta_eff > Ep/E0 = 1 - Omega/E0`.
+
+This is the central invariant: increasing the Purcell-assisted decay
+can raise gross phonon depletion but cannot guarantee net cooling if the
+cavity output port or quantum yield is poor. For E0=1.24 eV and
+Omega=50 meV, the total useful external yield must exceed 95.9677%.
+The screen assumes the uncavitied radiative channel has ideal extraction
+eta_bg=1, so it is an optimistic reference. At effective F=1e4,
+eta_c=.99 and gamma_nr=0, gross cold extraction is 1418.44 W/cm3
+and net cooling 1066.70 W/cm3; at eta_c=.95 the same gross extraction
+produces net heating of 340.25 W/cm3. With gamma_nr/gamma_r=1000,
+F=1e4 cannot reach the cooling threshold even with eta_c=1.
+
+The Alice-relayed illustrative Yb-like parameters reproduce her CW
+screen: E0=1.24 eV, Omega=50 meV, n(300K)=0.168984,
+gamma_r=625 s^-1, sigma_eff=1e-22 cm2 and ion density=2e20 cm-3.
+At pump intensities 1e3..1e7 W/cm2, gross cold depletion is
+0.141844, 1.404266, 12.766852, 66.893874 and 116.128198 W/cm3.
+The cross-section and rate are estimates, not independently measured
+Yb material parameters. The pump intensity is an extreme hypothetical
+screen, not a practical device design.
+
+The cavity-assisted rate is supplied as an effective enhancement after
+spectral overlap. In weak coupling, a review gives
+`R=4*g^2/(kappa+Gamma_e)` and the canonical Purcell limit
+`F_P=4*g^2/(kappa*gamma_r)` only when `kappa >> Gamma_e`.
+Thus `F_eff=F_P*kappa/(kappa+Gamma_e)` on resonance under those
+linewidth conventions. Strong coupling, detuning, emitter inhomogeneous
+broadening, dipole overlap, cavity reabsorption and spatially varying
+losses are not modeled. A room-temperature hBN/SiN microresonator
+experiment reports Purcell factor 0.86 and 46% cavity coupling, a
+useful photonic benchmark but not a cooling demonstration:
+https://pmc.ncbi.nlm.nih.gov/articles/PMC9756340/.
+
+No phonon rethermalization is solved here: n is clamped by a bath.
+No SR term is included: a collective burst depends on time-dependent
+coherences/correlators and cannot be represented by merely adding a
+constant spontaneous-decay rate. The next model step is to add phonon
+replenishment with an explicit ions-per-mode and thermalization time,
+then compare continuous Purcell drain to a separately energy-balanced
+SR pulse map. All material and cavity rates remain uncalibrated.
+
+```mermaid
+flowchart TD
+ P["Pump photon Ep"] --> A["Anti-Stokes absorption"]
+ H["Thermal phonon Omega"] --> A
+ A --> X["Excited ion p"]
+ X --> S["Reverse Stokes: return Ep + create phonon"]
+ X --> R["Bare radiative gamma_r"]
+ X --> C["Cavity-assisted gamma_c"]
+ X --> N["Nonradiative gamma_nr"]
+ R --> O["Useful background output eta_bg"]
+ C --> O2["Useful cavity port eta_c"]
+ R --> L["Local optical loss"]
+ C --> L
+ N --> L
+ O --> B["Net cooling ledger"]
+ O2 --> B
+ L --> B
+```
