@@ -8,6 +8,7 @@ from experiments.phonix_yag_audit import (
     CM1_TO_MEV,
     RTA_TAU_PS_CM1,
     _resolve_archive,
+    main,
     parse_gamma_blocks,
     parse_isotope_linewidths,
     parse_qpoint_weights,
@@ -165,6 +166,12 @@ class PhonixYagAuditTests(unittest.TestCase):
             escaped.symlink_to(outside)
             with self.assertRaises(ValueError):
                 _resolve_archive(root, "mp-3050-volrelax.tar.gz")
+
+
+
+    def test_cli_rejects_caller_supplied_archive_paths(self):
+        with self.assertRaises(SystemExit):
+            main(["--archive-dir", "/tmp"])
 
 
 

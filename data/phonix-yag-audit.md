@@ -24,11 +24,10 @@ Both hashes match the vendor `SHA256SUMS`; `sha256sum -c` returned `OK` for both
 Reproduce from the two raw archives:
 
 ```sh
-python -B -m experiments.phonix_yag_audit \
-  --archive-dir /path/to/phonix-yag-issue6-20261206
+python -B -m experiments.phonix_yag_audit
 ```
 
-The full compact output, including mesh and temperature breakdowns and archive hashes, is `data/phonix-yag-audit.json`.
+The script intentionally accepts no path arguments. It reads only the two allowlisted archive names from ~/workdata/phonix-yag-issue6-20261206; this avoids an LLM-supplied path becoming a file-read capability. The full compact output, including mesh and temperature breakdowns and archive hashes, is `data/phonix-yag-audit.json`.
 
 ## Results: q-point-weighted median lifetime in 49–51 meV
 

@@ -5,12 +5,12 @@ Y3Al5O12.result already include irreducible-star multiplicity, so the CSV
 multiplicity column must not be multiplied into the weights a second time.
 """
 
-import argparse
 import csv
 import hashlib
 import json
 import math
 import re
+import sys
 import tarfile
 from pathlib import Path
 
@@ -22,6 +22,7 @@ ISOTOPE_OUTLIER_CM1 = 1e3
 MESHES = ("5x5x5", "6x6x6", "7x7x7")
 TEMPERATURES_K = (300, 500)
 ARCHIVE_NAMES = {"unrelaxed": "mp-3050.tar.gz", "volume_relaxed": "mp-3050-volrelax.tar.gz"}
+ARCHIVE_DIR = Path.home() / "workdata" / "phonix-yag-issue6-20261206"
 
 
 def _section_lines(text, name):
@@ -304,15 +305,15 @@ def summarize_archive(archive_dir, archive_name, variant):
     }
 
 
-def run(archive_dir):
+def run():
     return {
         "schema": 1,
         "source": "Phonix v2026.03.28.1",
         "material": "Y3Al5O12 (YAG), mp-3050",
         "calculation": "3ph_lasso RTA with isotope linewidths",
         "variants": {
-            "unrelaxed": summarize_archive(archive_dir, ARCHIVE_NAMES["unrelaxed"], "unrelaxed"),
-            "volume_relaxed": summarize_archive(archive_dir, ARCHIVE_NAMES["volume_relaxed"], "volume_relaxed"),
+            "unrelaxed": summarize_archive(ARCHIVE_DIR, ARCHIVE_NAMES["unrelaxed"], "unrelaxed"),
+            "volume_relaxed": summarize_archive(ARCHIVE_DIR, ARCHIVE_NAMES["volume_relaxed"], "volume_relaxed"),
         },
         "limitations": [
             "The archive has three-phonon LASSO data only; no four-phonon result was present.",
@@ -324,11 +325,13 @@ def run(archive_dir):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--archive-dir", required=True, type=Path)
-    args = parser.parse_args()
-    print(json.dumps(run(args.archive_dir), indent=2, sort_keys=True, allow_nan=False))
+def main(argv=None):
+    arguments = sys.argv[1:] if argv is None else list(argv)
+    if arguments:
+        raise SystemExit(
+            "This fixed Phonix audit accepts no path arguments; place the two allowlisted archives in ~/workdata/phonix-yag-issue6-20261206."
+        )
+    print(json.dumps(run(), indent=2, sort_keys=True, allow_nan=False))
 
 
 if __name__ == "__main__":
