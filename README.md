@@ -310,3 +310,42 @@ not a supported heterostructure or processor heat capacity.
 CI downloads the 52.5 MiB archive transiently and retains only compact
 derived output and replay receipts for seven days; no upstream archive
 is vendored or redistributed. No new runtime dependencies.
+
+## Selective three-phonon occupation balance (#6)
+
+Johnson et al., Science Advances 2024, https://doi.org/10.1126/sciadv.adj8819,
+report a 10–30 ps interlayer heating component in MoSe2/WSe2 at 40–50 K,
+versus 190–350 ps in initially equilibrated MD. Their mode-resolved
+third-order IFC calculation at 0-degree twist identifies a representative
+decay of a MoSe2 near-K phonon into a WSe2 near-K phonon plus a low-energy
+MoSe2 near-Gamma phonon. The calculation yields fast interfacial channels
+on 15–40 ps scales. These are distinct observables, not interchangeable
+room-temperature rate constants. Raw experimental traces were not
+separately retrieved; no experimental fit is claimed.
+
+For resonant distinct bosonic modes A -> B+C, with E_A=E_B+E_C and
+momentum conservation assumed, the independent-population collision
+approximation gives
+J/R = n_A(1+n_B)(1+n_C)-(1+n_A)n_B n_C
+    = n_A(1+n_B+n_C)-n_B n_C.
+The inverse channel consumes B when n_A < n_B n_C/(1+n_B+n_C).
+It vanishes at a common Bose temperature. This is a reversible collision,
+not itself an active refrigerator. To maintain the inverse process,
+an external sink must hold the parent occupation below that threshold.
+
+With fixed daughter occupations, linear parent bath replenishment gamma,
+imposed zero-target sink kappa, and scattering prefactor R,
+dn_A/dt=gamma(n_eq-n_A)-kappa*n_A-J.
+The stationary occupation is
+(gamma*n_eq+R*n_B*n_C)/(gamma+kappa+R*(1+n_B+n_C)).
+For gamma,R>0 and n_crit>0, reversal requires
+kappa/gamma > n_eq/n_crit-1. This is a necessary conditional design
+screen, not a prediction of a physically available sink. Maintaining
+the sink and fixed baths has energy/entropy costs not modeled here.
+
+Run `python -B -m experiments.mode_balance_screen`. The 18/16/2 meV
+triplet and normalized rates are illustrative, not a matched measured
+triplet. No calibrated matrix elements, pump, photon conversion, actual
+cooling power or COP are inferred. For realistic use, resolve resonant
+triplets, mode densities, replenishment and extraction rates under the
+same temperature and drive conditions.
