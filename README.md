@@ -297,9 +297,9 @@ node's cell/identity, and parses its linked original DFPT dynamical matrices.
 All 10 irreducible stars are expanded by their listed Cartesian wavevectors,
 with the 64 distinct 8x8x1 points verified. This avoids integrating a
 high-symmetry band path as though it were a Brillouin-zone mesh. The
-three raw negative Gamma acoustic frequencies are treated as zero only
-in the Gamma-corrected estimate (the authors' corrected band-path output
-independently reports three Gamma zeros); the excluded-mode estimate is
+three raw negative `Gamma` acoustic frequencies are treated as zero only
+in the `Gamma`-corrected estimate (the authors' corrected band-path output
+independently reports three `Gamma` zeros); the excluded-mode estimate is
 also reported. Negative modes elsewhere are rejected, not repaired.
 This is a local correction, not the authors' full invariance-corrected
 spectrum. The nested 4x4 subset is a quadrature diagnostic, not a dense-grid
@@ -318,7 +318,7 @@ report a 10–30 ps interlayer heating component in MoSe2/WSe2 at 40–50 K,
 versus 190–350 ps in initially equilibrated MD. Their mode-resolved
 third-order IFC calculation at 0-degree twist identifies a representative
 decay of a MoSe2 near-K phonon into a WSe2 near-K phonon plus a low-energy
-MoSe2 near-Gamma phonon. The calculation yields fast interfacial channels
+MoSe2 near-`Gamma` phonon. The calculation yields fast interfacial channels
 on 15–40 ps scales. These are distinct observables, not interchangeable
 room-temperature rate constants. Raw experimental traces were not
 separately retrieved; no experimental fit is claimed.
@@ -570,25 +570,25 @@ let A=sigma_eff*I/Ep be the pump-induced sideband rate, where
 Ep=E0-Omega. Anti-Stokes absorption is R_AS=A*n*(1-p), and reverse
 Stokes emission is R_S=A*(n+1)*p. The stationary population obeys
 
-`dp/dt = R_AS - R_S - Gamma*p`,
+`dp/dt = R_AS - R_S - `Gamma`*p`,
 
-`p = A*n / (A*(2*n+1) + Gamma)`,
+`p = A*n / (A*(2*n+1) + `Gamma`)`,
 
-`J = R_AS - R_S = Gamma*p`.
+`J = R_AS - R_S = `Gamma`*p`.
 
 Split the total decay into bare radiative gamma_r, cavity-assisted
 radiative gamma_c=F_eff*gamma_r, and nonradiative gamma_nr:
-`Gamma=gamma_r+gamma_c+gamma_nr`. The useful photon rate is
-`Gamma_use=eta_bg*gamma_r+eta_c*gamma_c`, where
+``Gamma`=gamma_r+gamma_c+gamma_nr`. The useful photon rate is
+``Gamma`_use=eta_bg*gamma_r+eta_c*gamma_c`, where
 `eta_c=kappa_out/(kappa_out+kappa_internal)`.
-The effective useful yield is `eta_eff=Gamma_use/Gamma`.
+The effective useful yield is `eta_eff=`Gamma`_use/`Gamma``.
 
 At steady state each net sideband cycle absorbs one pump quantum Ep,
 removes one phonon Omega and produces one transition-energy quantum E0.
 If non-useful optical decay thermalizes in the cold body, then
 `P_cold=Omega*J`, `P_pump=Ep*J`,
-`P_out=E0*Gamma_use*p`, and
-`P_local=E0*(Gamma-Gamma_use)*p` (multiply by ion density for W/cm3).
+`P_out=E0*`Gamma`_use*p`, and
+`P_local=E0*(`Gamma`-`Gamma`_use)*p` (multiply by ion density for W/cm3).
 The signed ledger closes: `P_cold+P_pump=P_out+P_local`.
 Net cooling is `P_net=P_cold-P_local=P_out-P_pump` and requires
 
@@ -596,18 +596,18 @@ Net cooling is `P_net=P_cold-P_local=P_out-P_pump` and requires
 
 This is the central invariant: increasing the Purcell-assisted decay
 can raise gross phonon depletion but cannot guarantee net cooling if the
-cavity output port or quantum yield is poor. For E0=1.24 eV and
-Omega=50 meV, the total useful external yield must exceed 95.9677%.
+cavity output port or quantum yield is poor. For `E0=1.24 eV` and
+`Omega=50 meV`, the total useful external yield must exceed 95.9677%.
 The screen assumes the uncavitied radiative channel has ideal extraction
-eta_bg=1, so it is an optimistic reference. At effective F=1e4,
-eta_c=.99 and gamma_nr=0, gross cold extraction is 1418.44 W/cm3
+`eta_bg=1`, so it is an optimistic reference. At effective F=1e4,
+`eta_c=.99` and `gamma_nr=0`, gross cold extraction is 1418.44 W/cm3
 and net cooling 1066.70 W/cm3; at eta_c=.95 the same gross extraction
 produces net heating of 340.25 W/cm3. With gamma_nr/gamma_r=1000,
 F=1e4 cannot reach the cooling threshold even with eta_c=1.
 
 The Alice-relayed illustrative Yb-like parameters reproduce her CW
-screen: E0=1.24 eV, Omega=50 meV, n(300K)=0.168984,
-gamma_r=625 s^-1, sigma_eff=1e-22 cm2 and ion density=2e20 cm-3.
+screen: `E0=1.24 eV`, `Omega=50 meV`, n(300K)=0.168984,
+`gamma_r=625 s^-1`, `sigma_eff=1e-22 cm2` and ion density=2e20 cm-3.
 At pump intensities 1e3..1e7 W/cm2, gross cold depletion is
 0.141844, 1.404266, 12.766852, 66.893874 and 116.128198 W/cm3.
 The cross-section and rate are estimates, not independently measured
@@ -616,9 +616,9 @@ screen, not a practical device design.
 
 The cavity-assisted rate is supplied as an effective enhancement after
 spectral overlap. In weak coupling, a review gives
-`R=4*g^2/(kappa+Gamma_e)` and the canonical Purcell limit
-`F_P=4*g^2/(kappa*gamma_r)` only when `kappa >> Gamma_e`.
-Thus `F_eff=F_P*kappa/(kappa+Gamma_e)` on resonance under those
+`R=4*g^2/(kappa+`Gamma`_e)` and the canonical Purcell limit
+`F_P=4*g^2/(kappa*gamma_r)` only when `kappa >> `Gamma`_e`.
+Thus `F_eff=F_P*kappa/(kappa+`Gamma`_e)` on resonance under those
 linewidth conventions. Strong coupling, detuning, emitter inhomogeneous
 broadening, dipole overlap, cavity reabsorption and spatially varying
 losses are not modeled. A room-temperature hBN/SiN microresonator
@@ -652,3 +652,150 @@ flowchart TD
  O2 --> B
  L --> B
 ```
+
+## Finite phonon-mode replenishment (#6)
+
+Run `python -B -m experiments.phonon_bath_screen`.
+This replaces the fixed phonon occupation in the CW–Purcell screen with one
+explicit resonant phonon mode coupled to a thermal bath. The bath temperature
+is held fixed, but the mode occupation is dynamic. `M` is the effective number
+of active ions sharing one modeled phonon mode; it is a sensitivity parameter,
+not a measured resonant-mode density.
+
+Let `E0` be the ion transition, `Omega` the phonon energy, `Ep=E0-Omega`,
+`A=sigma_eff*I/(Ep*EV_J)`, `p` the excited fraction, `n` the mode occupation,
+`nB=bose(Omega,Tb)`, `gamma_v=1/`tau_v``, and `M` ions per mode. With
+``Gamma`=gamma_r+gamma_cavity+gamma_nr`, the independent-ion mean-field rates are
+
+`R_AS=A*n*(1-p)`, `R_S=A*(n+1)*p`, `J=R_AS-R_S`,
+
+`dp/dt = J - `Gamma`*p`,
+
+`dn/dt = gamma_v*(nB-n) - M*J`.
+
+The first term in the phonon equation is the standard thermal-bath relaxation
+of a bosonic mode; the second is the net phonon drain/creation by the ion
+ensemble. This structure is consistent with the Fock-state master equation
+for optical anti-Stokes/Stokes transitions plus a thermal oscillator bath in
+Wang, *Chinese Physics B* 30, 024204 (2021), DOI
+https://doi.org/10.1088/1674-1056/abc159, especially Eqs. (16)–(21).
+That paper is a cavity-optomechanical model, not this material system; we use
+its bath-plus-sideband rate structure, not its cavity-specific coefficients.
+
+At steady state,
+
+`p(n)=A*n/(A*(2*n+1)+`Gamma`)`,
+
+`0=gamma_v*(nB-n)-M*`Gamma`*p(n)`.
+
+The scalar balance is strictly decreasing on `[0,nB]`; for positive drive,
+`M`, and `nB`, it has one root in that interval. The implementation solves
+that root by deterministic bisection. For the two-state mean-field dynamics,
+the stationary Jacobian has
+
+`trace = -[A*(2*n+1)+`Gamma`] - gamma_v - M*A*(1-2*p)`,
+
+`det = gamma_v*[A*(2*n+1)+`Gamma`] + M*A*(1-2*p)*`Gamma``.
+
+Since the stationary `p<1/2`, trace is negative and determinant positive:
+the fixed point is linearly asymptotically stable within this reduced model.
+This is a model result, not a stability claim for a spatially resolved device.
+
+The bath temperature is fixed, so this is a finite mode-to-bath exchange model,
+not yet a finite-heat-capacity cold-body model. `P_bath` is the heat drawn from
+the cold bath into the resonant mode; `P_local` assumes every non-useful
+radiative or nonradiative decay thermalizes back into the cold body. If cavity
+absorption or nonradiative heat is deposited in a separate receiver, that
+channel must be moved to the receiver balance rather than counted as cold-side
+loss. The reported `P_net` is therefore a per-mode cold-bath extraction screen,
+not yet a whole-device processor heat-lift or COP result.
+
+The transient signed energy ledger is evaluated per phonon mode:
+
+`P_bath=Omega*EV_J*gamma_v*(nB-n)`,
+`P_pump=Ep*EV_J*M*J`,
+`P_useful=E0*EV_J*`Gamma`_use*M*p`,
+`P_local=E0*EV_J*(`Gamma`-`Gamma`_use)*M*p`,
+
+`dU_mode/dt=Omega*EV_J*dn/dt`,
+`dU_ions/dt=E0*EV_J*M*dp/dt`,
+
+`P_bath+P_pump=P_useful+P_local+dU_mode/dt+dU_ions/dt`.
+
+At steady state, `P_bath=Omega*EV_J*M*J` and
+`P_net=P_bath-P_local=P_useful-P_pump`. The useful-yield condition remains
+``Gamma`_use/`Gamma` > Ep/E0`; finite replenishment limits the attainable power,
+not the sign threshold. A hard per-mode ceiling follows directly:
+
+`P_bath <= Omega*EV_J*nB/`tau_v``.
+
+### Time-scale and loading screen
+
+A material-specific first-order reference is now available from the Phonix
+YAG archive. In the 49-51 meV band at 300 K, the 7x7x7 q-point-weighted
+median RTA lifetime is 1.18885 ps for the unrelaxed structure and 1.17995 ps
+for the volume-relaxed structure. The screen uses their midpoint,
+`tau_v=1.1844 ps`, as a first-order mode-to-bath proxy, not as a direct
+measurement of the effective `tau_v`. The archive contains 3-phonon LASSO
+results only; no 4-phonon calculation is present. A small set of anomalous
+isotope linewidths is flagged, although excluding those rows changes the
+300 K median by less than 0.7%. The data, parser, hashes, mesh study and
+experimental comparison are recorded in
+`data/phonix-yag-audit.md` and `data/phonix-yag-audit.json`.
+
+The YAG RTA proxy is not a full collision-operator result. Specific q/branch
+selection, mode symmetry, Yb doping, spatial overlap and the relation between
+an RTA population lifetime and the effective thermal-bath replenishment time
+remain unresolved. An independent pure-YAG Optical Kerr Effect measurement
+near 401 cm^-1 gives an energy-decay comparison of about 1.36 ps after
+converting the reported coherent-amplitude decay convention; this supports
+the order of magnitude but is not yet a strict mode-by-mode match.
+
+Other time constants remain sensitivity comparators, not YAG measurements:
+7.99287 ps is a 50 meV silicon scattering proxy; 15-40 ps are fast
+interfacial scattering anchors in MoSe2/WSe2; 0.85 +/- 0.2 ns is a separate
+near-40 GHz longitudinal-acoustic lifetime in MoSe2/WSe2; and 1 us is a pure
+sensitivity point. These are different materials, branches and processes.
+
+With the illustrative, uncalibrated `E0=1.24 eV`, `Omega=50 meV`,
+`T=300 K`, `gamma_r=625 s^-1`, `sigma_eff=1e-22 cm2`, `I=1e7 W/cm2`,
+`gamma_nr=0`, and optimistic `eta_bg=1`, the hypothetical `F_eff=1e4`,
+`eta_c=.99`, `M=1e8` case gives:
+
+- At `tau_v=1.1844 ps` (YAG RTA proxy): `n/nB=0.61706`, gross bath
+  extraction 4.3768e-10 W/mode, net cooling 3.2915e-10 W/mode, and about
+  9.11e10 effective modes for a 30 W target. The idealized mode-count floor
+  at the finite-bath ceiling is 3.49e10.
+- At `tau_v=15 ps`: `n/nB=0.11286`, gross bath extraction
+  8.006e-11 W/mode, net cooling 6.021e-11 W/mode, and about
+  4.98e11 effective modes for a 30 W target.
+- At `tau_v=0.85 ns`: net cooling 1.195e-12 W/mode, about
+  2.51e13 modes for 30 W.
+- At `tau_v=1 us`: net cooling 1.018e-15 W/mode, about
+  2.95e16 modes for 30 W.
+
+At 15 ps, increasing M from 1e4 to 1e10 moves the mode from almost
+thermal (`n/nB=0.99921`) toward depletion (`n/nB=0.00127`), but gross cooling
+saturates at the bath-supply ceiling 9.025e-11 W/mode. More ions per mode
+cannot evade the finite replenishment rate. The corresponding idealized
+net-cooling mode-count floor is 4.42e11 for the 99% optical-output case.
+
+The separate room-temperature hBN/SiN photonic benchmark reports a Purcell
+factor of 0.86 and 46% cavity coupling; it is not a cooling demonstration and
+is not a matched emitter/material calibration. Under this model's already
+optimistic unit-extraction background channel, that pair still has effective
+useful yield below the 95.9677% threshold and gives net heating. Likewise,
+`F_eff=1e4` with 95% cavity output gives net heating. A high Purcell factor
+alone is insufficient.
+
+The 90-point screen sweeps six `tau_v` anchors, five M values and three
+optical scenarios. It reports per-mode powers and the conditional number of
+modes needed for 30 W; no mode density, volume, spatial overlap, electrical
+pump efficiency, cavity storage, reabsorption, receiver heat rejection or
+SR coherence is modeled. These mode counts are scale indicators, not a
+fabricated-device prediction. The next system-level step is to connect this
+mode power to the existing two-region `coupled.py` heat balance and give the
+cold body a finite heat capacity; only then can we report a whole-device
+processor heat-lift. The separate SR branch remains an explicitly
+energy-balanced pulse map; SR is not approximated by adding a constant term
+to `Gamma`.
