@@ -24,9 +24,11 @@ The single-junction model assumes at most one guided photon per electron.
 ## Execution and evidence
 
 - Git is canonical for source, small inputs, manifests and compact results.
-- GitHub-hosted Linux runners execute QA/replay; heavy simulations will use
-  separate opt-in jobs with resource admission, explicit timeouts, locked
-  dependencies and model/data hashes.
+- GitHub-hosted Linux runners execute QA/replay. External solver runs use
+  provider-hosted services or separate opt-in jobs with explicit resource
+  admission, timeouts, pinned inputs/dependencies and model/data hashes.
+- Access surfaces and the current solver inventory are documented in
+  [Research platforms and solver access](docs/research-platforms.md).
 - Use runner temporary directories, no persistent heavy caches on exe.dev.
 - Each substantial experiment records input identity, source revision,
   software versions, resource use, numerical tolerances, limitations and
@@ -34,17 +36,20 @@ The single-junction model assumes at most one guided photon per electron.
   compact reproducible evidence needed for accepted conclusions.
 - No paid compute or additional service accounts provisioned by bootstrap.
 - Initial QA: pinned Ruff, branch coverage, unit tests, deterministic replay
-  and whitespace. Mutation/fuzzing, type checking, solver-specific
-  verification and independent model review are not yet enabled; adopt
-  proportionally when the first real simulator lands. No claim of those gates.
+  and whitespace. Mutation/fuzzing, type checking, solver-specific benchmark
+  suites and independent model review are not yet accepted gates. Before any
+  solver output supports a scientific conclusion, add a reference benchmark,
+  energy-balance check and convergence evidence appropriate to that solver.
 - Donor: Theseus Math Research Lab QA and Model Usage Lab CPU pilot.
   Research-line registry membership is a separate program-level decision.
 
 ## First research direction
 
 Heat-to-photon transduction, spectral material properties and guided extraction.
-Molecular/atomistic and optical simulation environments will be added only
-when an experiment requires them. The baseline does not require network access.
+External materials, optical, phonon-transport and device-simulation routes are
+now available; discovery or authentication alone is not numerical validation.
+Use them only for a bounded experiment with an independent reference. The
+analytical baseline remains offline and does not require network access.
 
 ## Quality evidence
 
