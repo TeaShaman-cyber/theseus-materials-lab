@@ -38,6 +38,7 @@ SETUP = """
 """
 PREP = """
   subroutine contract_block()
+    integer :: na,nt,ijh,mu,ipert,mode,is
     do t=1,ne
       nt=ijh_map(1,entries(t))
       ijh=ijh_map(2,entries(t))
