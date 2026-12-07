@@ -1,0 +1,21 @@
+name: QE Pulay Rust projection
+on:
+  push:
+    branches: ['research/24-incdrhous-gemm']
+    paths: ['research/dvanqq/pulay/**', '.github/workflows/pulay-projection.yml']
+permissions:
+  contents: read
+jobs:
+  projection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          rustc --version
+          rustfmt --check --edition 2021 research/dvanqq/pulay/projection.rs
+          rustc --edition=2021 --test -D warnings -O research/dvanqq/pulay/projection.rs -o "$RUNNER_TEMP/pulay-test"
+          "$RUNNER_TEMP/pulay-test"
