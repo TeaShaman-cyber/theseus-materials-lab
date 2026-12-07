@@ -10,9 +10,9 @@ This document records observed access and capability. A visible catalog entry, s
 | Platform | Access surface | Configured route | Evidence state |
 |---|---|---|---|
 | Phonix | Theseus Cloud Shell / exe.dev | Provider-held HTTP proxy `phonix-db` to the Phonix data API | Versioned YAG archives downloaded, vendor checksums and gzip integrity verified. Data source, not a solver. |
-| Mat3ra | Theseus Cloud Shell / exe.dev | Provider-held HTTP proxy `mat3ra` to the Mat3ra MCP endpoint | Tool/workflow discovery and Si material readback verified. One QE total-energy job submitted to the documented free queue; last recorded state was queued, numerical result not yet read back. |
+| Mat3ra | Theseus Cloud Shell / exe.dev | Provider-held HTTP proxy `mat3ra` to the Mat3ra MCP endpoint | Tool/workflow discovery and Si material readback verified. One QE Total Energy job finished; `total_energy=-258.6295064478344 eV` read back. Input deck and convergence settings remain unverified; smoke test only. |
 | AiiDAlab | Theseus Cloud Shell / exe.dev | Provider-held HTTP proxy `aiidalab` to the AiiDAlab JupyterHub API | Personal server authorization and readiness, Python 3 kernel specification, and application-directory readback verified. No AiiDA/QE calculation executed. |
-| nanoHUB Rappture | ChatGPT-native MCP | OAuth connector, `https://nanohub.org/api/mcp/rappturemcp/mcp` | Connected. Live build and 428-entry catalog verified; relevant tool metadata and input schemas inspected. No solver run yet. |
+| nanoHUB Rappture | ChatGPT-native MCP | OAuth connector, `https://nanohub.org/api/mcp/rappturemcp/mcp` | Connected. Live build and 428-entry catalog verified; relevant tool metadata and input schemas inspected. PhotonicsTK dry-run preflight failed; no numerical solver result yet. |
 | nanoHUB PADRE | ChatGPT-native MCP | OAuth connector, `https://nanohub.org/api/mcp/padremcp/mcp` | Connected. PADRE engine health check ready; six device classes discovered. No device simulation run yet. |
 
 **Routing rule:** exe.dev provider proxies belong in `theseus-cloud-shell`. The nanoHUB Rappture and PADRE OAuth connections are ChatGPT MCP connectors; they are not Cloud Shell integrations and their credentials must not be copied into the VM or this repository. AiiDAlab, Mat3ra and Phonix are currently reached through the governed Cloud Shell route.
@@ -38,7 +38,7 @@ Research evidence: [YAG phonon-lifetime audit](../data/phonix-yag-audit.md), [co
 - Guest integration: `mat3ra`; provider proxy exposes the Mat3ra MCP endpoint inside the governed VM. Authentication uses provider-injected `X-Account-Id` and `X-Auth-Token` headers.
 - Platform documentation: [Mat3ra MCP overview](https://docs.mat3ra.com/mcp-server/overview/), [API token preferences](https://docs.mat3ra.com/accounts/ui/preferences/api/), [community compute conditions](https://docs.mat3ra.com/other/community-programs/).
 - Verified discovery includes tools/workflows and a Silicon `mp-149` material readback.
-- A single Quantum ESPRESSO Total Energy reference job was created and submitted with the documented individual/free-route constraints: cluster-101, queue D, one node and one processor. The last recorded status was `queued`, with no reported error. A numerical solver result has not yet been read back; do not describe the job as completed and do not blindly resubmit it.
+- One Quantum ESPRESSO Total Energy reference job was created and submitted with the documented individual/free-route constraints: cluster-101, queue D, one node and one processor. Job ID `LocAA6ziPRA7GEujo` now reads `status=finished`, `errors=null`; `get_property(total_energy)` returned `-258.6295064478344 eV`. This confirms result retrieval only. The full input deck, pseudopotential, plane-wave cutoff, k-mesh and convergence evidence have not been read back, so treat this as a solver/transport smoke test, not a validated silicon reference. Do not blindly resubmit.
 - Free-route limits recorded from the provider documentation: cluster-101 and queue D, one node per job, up to 10 queued jobs and a default 10 GB disk. Queue/core/time policy still applies. No paid queue is authorized by this inventory.
 - Mat3ra's job status, results, account entitlement and billing state are separate facts. A successful submit response does not establish a completed calculation or a zero-cost result.
 
@@ -72,8 +72,8 @@ The following candidates were found by live catalog search and, where noted, the
 | Tool | Catalog description / likely role | Observed input scope and limitation |
 |---|---|---|
 | `photonicsdb` | Nanophotonics material database: optical constants | Available metadata found. Input schema and numerical data not yet audited. |
-| `photonicsrt` | Nanophotonics material database: reflectance and transmittance | Available metadata found. Candidate for optical-stack screening; not yet benchmarked. |
-| `photonicstk` | Molecular Foundry Photonics Toolkit; Meep-based photonics workflow | Input metadata exposes input-file generation, dry-run, full simulation and post-processing; 3D geometry, resolution, material presets and PML controls. A custom dielectric option exists. No YAG preset or validated 24.8 μm result has been established. |
+| `photonicsrt` | Nanophotonics material database: reflectance and transmittance | Transfer-matrix solver for plane-wave reflection/transmission through planar multilayer stacks at arbitrary incidence. Best-matched first alternative for the analytic Fresnel benchmark; runtime not yet verified. See [Purdue project inventory](https://engineering.purdue.edu/~shalaev/projects.php) and [nanoHUB resource](https://nanohub.org/resources/photonicsrt). |
+| `photonicstk` | Molecular Foundry Photonics Toolkit; Meep-based photonics workflow | Input metadata exposes input-file generation, dry-run, full simulation and post-processing; 3D geometry, resolution, material presets and PML controls. A custom dielectric option exists. Four 2026-12-07 dry-run preflights produced no numerical result; the latest attempts fail because `meep1` is missing from the backend. No YAG preset or validated 24.8 μm result has been established. |
 | `acmenpds` | Active Media FDTD Nanophotonic Device Simulator | Input metadata exposes FDTD grid spacing, simulation time, waveguides, TE/TM polarization and optical wavelengths (defaults include 1250/1550 nm). Our 50 meV reference is about 24.8 μm; support and accuracy in that band must be established before use. |
 | `nwldos` | Coaxial nanowire optical properties, LDOS and Purcell factor | Input metadata exposes wavelength and core/shell geometry/material choices; the inspected wavelength range defaults to 300–1000 nm. Not a direct match to the 24.8 μm reference. |
 | `phononlifetime` | Spectral phonon relaxation time from normal-mode analysis using molecular dynamics | Built-in material choices include graphene, graphite, CNT, diamond, Si, Ge, SiC and Ar; YAG is not a preset. Custom basis and LAMMPS potential fields exist, but no validated YAG potential is supplied by this discovery. |
@@ -95,6 +95,12 @@ Relevant upstream entry points: [nanoHUB developer API](https://nanohub.org/deve
 - Available action groups cover I–V and C–V curves, band diagrams, carrier concentration, electrostatic potential/field, input-deck inspection, run logs and output-file inspection.
 - PADRE is a semiconductor device TCAD route. It does not by itself solve the optical extraction or phonon-relaxation problem.
 - The health check validates engine import/readiness and writable cache only. No device was created or simulated during connector acceptance.
+
+### PhotonicsTK runtime preflight (2026-12-07)
+
+Four dry-run records were inspected. The first failed on an unsupported `end` constructor argument; the second used an invalid zero-width source frequency band. The last two generated Meep input but returned `/bin/bash: meep1: command not found`; subsequent missing-HDF5-path errors are downstream because the solver did not create its result directory. The run-history API's `status=success` means the record was retrievable, not that the solver succeeded. No R/T/field data were produced. Do not retry PhotonicsTK until the backend executable is staged. Public tool record: [PhotonicsTK DOI](https://doi.org/10.4231/D34B2X47X) (selected version reported unpublished/not runnable; archive v1.02).
+
+PhotonicsRT is the preferred first fallback for the planar-interface benchmark because its documented transfer-matrix method directly computes reflectance and transmittance for multilayer stacks. First test the lossless normal-incidence interface `n1=1, n2=2` against `R=1/9, T=8/9, A=0`; only then add layers, angle and polarization.
 
 ## 4. How solver evidence enters the Materials Lab
 
@@ -163,7 +169,7 @@ flowchart TD
 
 - Connected and runtime-checked: Phonix proxy, Mat3ra proxy, AiiDAlab proxy, nanoHUB Rappture MCP and nanoHUB PADRE MCP.
 - Dataset-backed YAG audit: committed in this repository; see `data/phonix-yag-audit.md`.
-- Mat3ra: one reference job submitted; numerical result still pending readback.
+- Mat3ra: the reference QE job finished and `total_energy` was read back; input/convergence details remain unavailable, so it is a smoke test only.
 - AiiDAlab: JupyterHub and application directory access verified; no QE/AiiDA job executed.
-- nanoHUB: tool catalog and input contracts inspected; no Rappture or PADRE numerical simulation executed yet.
+- nanoHUB: no numerical simulation has been accepted. PhotonicsTK dry-run preflight is blocked by missing `meep1`; PhotonicsRT is the preferred transfer-matrix route for the first Fresnel benchmark. PADRE health check only.
 - **No external solver result has yet been accepted as a validated prediction of net cooling.** The next step is a small analytical benchmark in the optical solver, followed by a material-appropriate thermal calculation.
