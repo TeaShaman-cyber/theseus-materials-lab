@@ -1,0 +1,47 @@
+name: QE incdrhous native and physical comparison
+on:
+  push:
+    branches: ['research/24-incdrhous-gemm']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev
+          out="$RUNNER_TEMP/incdrhous"
+          mkdir -p "$out"
+          curl -fsSL --max-time 30 https://raw.githubusercontent.com/QEF/q-e/61569eb480231b649c47f631df9c5c83537df461/PHonon/PH/incdrhous.f90 > "$out/source.f90"
+          python3 research/dvanqq/incdrhous/make_patch.py "$out/source.f90" > "$out/generated.patch"
+          cmp "$out/generated.patch" research/dvanqq/incdrhous/incdrhous-gemm.patch
+          python3 research/dvanqq/incdrhous/native.py > "$out/harness.f90"
+          gfortran -O2 -g -fcheck=bounds -fopenmp "$out/harness.f90" -lopenblas -o "$out/harness"
+          OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$out/harness" | tee "$out/native.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: incdrhous-native-${{ github.run_id }}
+          path: ${{ runner.temp }}/incdrhous/*.log
+  physical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+      - run: bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq" incdrhous
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: incdrhous-physical-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/

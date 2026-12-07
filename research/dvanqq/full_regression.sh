@@ -3,7 +3,7 @@ set -euo pipefail
 repo=$(pwd -P)
 out=$1
 mode=${2:-v1}
-case "$mode" in v1|groups) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
+case "$mode" in v1|groups|incdrhous) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
 rev=61569eb480231b649c47f631df9c5c83537df461
 src="$out/qe"
 build="$out/build"
@@ -16,12 +16,19 @@ test "$(git -C "$src" rev-parse HEAD)" = "$rev"
 python "$repo/research/dvanqq/make_patch.py" "$src/PHonon/PH/dvanqq.f90" > "$out/candidate.patch"
 cmp "$out/candidate.patch" "$repo/research/dvanqq/dvanqq-gemm-experimental.patch"
 git -C "$src" apply --check "$out/candidate.patch"
-if [[ "$mode" = groups ]]; then
+if [[ "$mode" = groups || "$mode" = incdrhous ]]; then
   git -C "$src" apply "$out/candidate.patch"
   python "$repo/research/dvanqq/groups/make_groups.py" "$src/PHonon/PH/dvanqq.f90" > "$out/groups.patch"
   cmp "$out/groups.patch" "$repo/research/dvanqq/groups/dvanqq-groups.patch"
   git -C "$src" apply --check "$out/groups.patch"
   comparison_patch="$out/groups.patch"
+  if [[ "$mode" = incdrhous ]]; then
+    git -C "$src" apply "$out/groups.patch"
+    python "$repo/research/dvanqq/incdrhous/make_patch.py" "$src/PHonon/PH/incdrhous.f90" > "$out/incdrhous.patch"
+    cmp "$out/incdrhous.patch" "$repo/research/dvanqq/incdrhous/incdrhous-gemm.patch"
+    git -C "$src" apply --check "$out/incdrhous.patch"
+    comparison_patch="$out/incdrhous.patch"
+  fi
 else
   comparison_patch="$out/candidate.patch"
 fi
