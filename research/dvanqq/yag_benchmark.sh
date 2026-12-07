@@ -37,7 +37,14 @@ for label in candidate original; do
     sha256sum "$binary" > "$evidence/yag-$label-binary.txt"
     date -u +%FT%TZ > "$evidence/yag-$label-start.txt"
     rc=0
+    if [[ "${QE_TRACE:-0}" = 1 ]]; then
+        (cd "$dir"; time python3 "$repo/research/dvanqq/trace/monitor.py" \
+          --log "$evidence/yag-$label.log" --trace "$evidence/trace-$label" -- \
+          timeout --kill-after=20s 1500s mpirun --use-hwthread-cpus -np 4 "$binary" -in ph.in) \
+          2> "$evidence/yag-$label-time.txt" || rc=$?
+    else
     (cd "$dir"; time timeout --kill-after=20s 1500s mpirun --use-hwthread-cpus -np 4 "$binary" -in ph.in > "$evidence/yag-$label.log" 2>&1) 2> "$evidence/yag-$label-time.txt" || rc=$?
+    fi
     printf '%s\n' "$rc" > "$evidence/yag-$label-exit.txt"
     date -u +%FT%TZ > "$evidence/yag-$label-end.txt"
     grep -Ei 'dvanqq|JOB DONE|Dielectric constant in cartesian axis' "$evidence/yag-$label.log" | tail -10 || true

@@ -1,0 +1,41 @@
+name: QE traced v1 v2 YAG
+on:
+  push:
+    branches: ['research/24-dvanqq-trace']
+    paths: ['research/dvanqq/**', '.github/workflows/dvanqq-trace.yml']
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    env:
+      QE_TRACE: '1'
+      GFORTRAN_UNBUFFERED_ALL: 'y'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build gdb
+      - name: Recovery canary
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-dvanqq/evidence/canary"
+          mkdir -p "$out"
+          rc=0
+          python3 research/dvanqq/trace/monitor.py --interval 0.1 --log "$out/solver.log" --trace "$out" -- bash -c 'echo "QE_TRACE canary 10 1"; sleep 0.2; exit 17' || rc=$?
+          test "$rc" = 17
+          python3 -c 'import json,sys; x=json.load(open(sys.argv[1])); assert x["exit"]==17 and x["last_marker"]=="QE_TRACE canary 10 1" and x["samples"]>=2' "$out/summary.json"
+      - name: Build traced v1 and v2; small physical controls
+        run: bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq" groups
+      - name: Traced YAG comparison (candidate v2, original v1)
+        run: bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dvanqq-trace-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7

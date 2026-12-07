@@ -26,6 +26,12 @@ else
   comparison_patch="$out/candidate.patch"
 fi
 printf '%s\n' "$mode" > "$evidence/comparison-mode.txt"
+trace_sources=(PHonon/PH/dvanqq.f90 PHonon/PH/phq_init.f90 PHonon/PH/solve_e.f90)
+if [[ "${QE_TRACE:-0}" = 1 ]]; then
+  mkdir -p "$out/trace-pristine"
+  for f in "${trace_sources[@]}"; do cp "$src/$f" "$out/trace-pristine/$(basename "$f")"; done
+  python "$repo/research/dvanqq/trace/instrument.py" "$src"
+fi
 git -C "$src" rev-parse HEAD > "$evidence/qe-revision.txt"
 git rev-parse HEAD > "$evidence/revision.txt"
 gfortran --version > "$evidence/compiler.txt"
@@ -41,7 +47,13 @@ cmake --build "$build" --parallel 4 --target qe_pw_exe qe_phonon_ph_exe > "$evid
   tail -80 "$evidence/build-original.log"; exit 1;
 }
 cp -L "$build/bin/ph.x" "$out/ph-original"
+if [[ "${QE_TRACE:-0}" = 1 ]]; then
+  for f in "${trace_sources[@]}"; do cp "$out/trace-pristine/$(basename "$f")" "$src/$f"; done
+fi
 git -C "$src" apply "$comparison_patch"
+if [[ "${QE_TRACE:-0}" = 1 ]]; then
+  python "$repo/research/dvanqq/trace/instrument.py" "$src"
+fi
 cmake --build "$build" --parallel 4 --target qe_phonon_ph_exe > "$evidence/build-candidate.log" 2>&1 || {
   tail -80 "$evidence/build-candidate.log"; exit 1;
 }
