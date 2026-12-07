@@ -37,7 +37,23 @@ git -C "$src" rev-parse HEAD > "$evidence/qe-revision.txt"
 git rev-parse HEAD > "$evidence/revision.txt"
 gfortran --version > "$evidence/compiler.txt"
 dpkg-query -W gfortran libopenblas-dev libfftw3-dev libopenmpi-dev > "$evidence/packages.txt"
-cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+coverage_flags=()
+if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
+  test "$mode" = incdrhous
+  # Only the target source is instrumented; do not inflate the rest of QE.
+  sed -i '/^qe_add_library(qe_phonon_ph ${src_ph})/i set_source_files_properties(PH/incdrhous.f90 PROPERTIES COMPILE_OPTIONS "-O0;--coverage")' "$src/PHonon/CMakeLists.txt"
+  coverage_flags=(-DCMAKE_EXE_LINKER_FLAGS=--coverage)
+fi
+snapshot_coverage() {
+  local label=$1 dest="$out/cov-$1"
+  mkdir -p "$dest" "$evidence/coverage-$label"
+  local -a notes
+  mapfile -t notes < <(find "$build" -name '*incdrhous.f90*.gcno')
+  test "${#notes[@]}" = 1
+  cp "${notes[0]}" "$dest/"
+  cp "$src/PHonon/PH/incdrhous.f90" "$evidence/coverage-$label/"
+}
+cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release "${coverage_flags[@]}" \
   -DQE_ENABLE_MPI=ON -DQE_ENABLE_OPENMP=ON -DQE_ENABLE_TEST=OFF \
   -DQE_ENABLE_HDF5=OFF -DQE_ENABLE_SCALAPACK=OFF \
   -DQE_FFTW_VENDOR=FFTW3 -DBLA_VENDOR=OpenBLAS > "$evidence/configure.log" 2>&1 || {
@@ -48,10 +64,12 @@ cmake --build "$build" --parallel 4 --target qe_pw_exe qe_phonon_ph_exe > "$evid
   tail -80 "$evidence/build-original.log"; exit 1;
 }
 cp -L "$build/bin/ph.x" "$out/ph-original"
+if [[ "${QE_COVERAGE:-0}" == 1 ]]; then snapshot_coverage original; fi
 git -C "$src" apply "$comparison_patch"
 cmake --build "$build" --parallel 4 --target qe_phonon_ph_exe > "$evidence/build-candidate.log" 2>&1 || {
   tail -80 "$evidence/build-candidate.log"; exit 1;
 }
+if [[ "${QE_COVERAGE:-0}" == 1 ]]; then snapshot_coverage candidate; fi
 sha256sum "$out/ph-original" "$build/bin/ph.x" > "$evidence/binary-checksums.txt"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 physical="$out/physical"
@@ -72,11 +90,25 @@ for spec in 'c c.phG.in Cg.dyn' 'nipaw nipaw.phX.in niX.dyn'; do
   grep -q 'convergence has been achieved' "$evidence/$label-scf.log"
   grep -q 'JOB DONE.' "$evidence/$label-scf.log"
   cp -a "$a/scratch" "$b/scratch"
-  (cd "$a"; export ESPRESSO_TMPDIR="$a/scratch"; mpirun -np 2 "$out/ph-original" -in ph.in > ph.out 2>&1)
+  (cd "$a"; export ESPRESSO_TMPDIR="$a/scratch"; GCOV_PREFIX="$out/counters-original" GCOV_PREFIX_STRIP=0 mpirun -np 2 "$out/ph-original" -in ph.in > ph.out 2>&1)
   cp "$a/ph.out" "$evidence/$label-original.log"
-  (cd "$b"; export ESPRESSO_TMPDIR="$b/scratch"; mpirun -np 2 "$build/bin/ph.x" -in ph.in > ph.out 2>&1)
+  (cd "$b"; export ESPRESSO_TMPDIR="$b/scratch"; GCOV_PREFIX="$out/counters-candidate" GCOV_PREFIX_STRIP=0 mpirun -np 2 "$build/bin/ph.x" -in ph.in > ph.out 2>&1)
   cp "$b/ph.out" "$evidence/$label-candidate.log"
   cp "$a/$dyn" "$evidence/$label-original.dyn"
   cp "$b/$dyn" "$evidence/$label-candidate.dyn"
   python "$repo/research/dvanqq/compare_physical.py" "$a" "$b" "$dyn" | tee -a "$evidence/physical.log"
 done
+
+if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
+  for label in original candidate; do
+    dest="$out/cov-$label"
+    mapfile -t counters < <(find "$out/counters-$label" -name '*incdrhous.f90*.gcda')
+    test "${#counters[@]}" = 1
+    cp "${counters[0]}" "$dest/"
+    (cd "$dest"; gcov -b -c -j ./*.gcno)
+    mapfile -t reports < <(find "$dest" -name '*.gcov.json.gz')
+    test "${#reports[@]}" = 1
+    cp "${reports[0]}" "$evidence/coverage-$label/"
+    python "$repo/research/dvanqq/qa/fortran_crap.py" "$evidence/coverage-$label/incdrhous.f90" "${reports[0]}" | tee "$evidence/coverage-$label/crap.json"
+  done
+fi
