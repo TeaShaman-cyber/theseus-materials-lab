@@ -34,3 +34,21 @@ representable in f64. Tolerances are for test data, not a global FP64 bound.
 
 Reproduce: rustc --edition=2021 --test -D warnings -O projection.rs -o /tmp/pulay-test
 then /tmp/pulay-test. lean Factor.lean. No new packages on exe.dev.
+
+## Native alternatives and atom-major candidate
+
+Pinned source SHA256 92775e30842e7326647901ad4a7399846f44dad450b16be7198dfaffd90e2d08. The extracted original loop and dense/hybrid candidates ran in the isolated ChatGPT Linux container after GitHub Actions run 47900217988 at 532327c reported startup_failure (no job). Exact transferred three-way harness SHA256 54b8d87a26c7998c3193435422b85f158ffd69708e76c8d449045ca5c9305af2. GFortran 14.2.0, existing OpenBLAS from opencv_python.libs (libopenblasp-r0-59ffcd50.3.15.so), 1 thread, -O2 -g -fcheck=bounds -fopenmp. No installs on exe.dev. All seven cases passed, both aux and entire PAW state compared. Relative max threshold 1e-11, PAW absolute threshold 1e-14. Best of two timings; not a controlled full solver benchmark.
+
+For the atom-major experiment, cache the phase and active alpha(G,ipert) once per atom. Preserve threshold, ZAXPY, PAW zsum, qgm and FFT; reorder summands, so no bitwise-equivalence claim. The exact cached.inc SHA256 ee27c42166d12068eac4b71abd36f6911a4d2e5b54a79f56b55740bf0b7b400b matches local native body. Four-way local harness SHA256 7c0dd32b822985e226f1dc9c25ae3a21f8794ef3deef9ec8aa41ef2b7c82b182; case 7-only SHA256 3895837cfc1ce33a59a62d7c190af9f07c9f5c4e63199eb0d6375703549ac465. First bounded run stopped during case 7; separate case 7 passed. No claim of single uninterrupted four-way run. All seven cases independently passed. Candidate results:
+
+|case|nat|G|active fraction (fixture target)|original s|dense s|hybrid s|atom-cache s|atom-cache ratio|atom-cache error|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|1|5|257|.25|.000067|.000096|.000119|.000044|1.518|2.6958e-18|
+|2|5|257|0|.000038|.000092|.000048|.000020|1.903|2.7450e-18|
+|3|80|2049|.02|.148747|.233057|.173841|.064004|2.324|5.9953e-15|
+|4|80|2049|.25|.252623|.234440|.404993|.132247|1.910|4.4464e-15|
+|5|80|2049|1|.612963|.250449|1.088251|.359169|1.707|6.2373e-15|
+|6|80|8193|.02|.649344|1.006641|.731393|.348194|1.865|5.9953e-15|
+|7|80|8193|1|2.484699|1.066599|4.643585|1.591100|1.562|7.0920e-15|
+
+Dense wins at full density; hybrid did not beat original on these cases. No universal crossover or YAG mask density claim. Select atom-cache for first physical validation: simpler and favorable in both measured regimes. Extra complex storage vs original alpha/sk arrays: ngm*npe*16 bytes, e.g. ~6.0 MiB at 49204 G and npe=8, plus logical mask. Real npe can be larger. No additional persistent data. Generated atom-cache.patch preserves existing upstream compute_auxiliary clock call (not a speed claim from stubbed clocks). It is not yet a full QE build result. Physical comparison mode pulay compares v2+incdrhous with same plus atom-cache, using existing controls. No upstream submission.
