@@ -57,5 +57,7 @@ for spec in 'c c.phG.in Cg.dyn' 'nipaw nipaw.phX.in niX.dyn'; do
   cp "$a/ph.out" "$evidence/$label-original.log"
   (cd "$b"; export ESPRESSO_TMPDIR="$b/scratch"; mpirun -np 2 "$build/bin/ph.x" -in ph.in > ph.out 2>&1)
   cp "$b/ph.out" "$evidence/$label-candidate.log"
+  cp "$a/$dyn" "$evidence/$label-original.dyn"
+  cp "$b/$dyn" "$evidence/$label-candidate.dyn"
   python "$repo/research/dvanqq/compare_physical.py" "$a" "$b" "$dyn" | tee -a "$evidence/physical.log"
 done
