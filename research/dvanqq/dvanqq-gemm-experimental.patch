@@ -1,0 +1,189 @@
+--- a/PHonon/PH/dvanqq.f90
++++ b/PHonon/PH/dvanqq.f90
+@@ -55,6 +55,11 @@
+   integer,allocatable :: atomo_l(:)
+   integer :: nt, na, nb, ig, nta, ntb, ir, ih, jh, ijh, ipol, jpol, is, na_l, nb_l, i 
+   ! counters
++  integer, parameter :: gemm_gblock = 256
++  integer :: nb_count, ib, gb, ngb, row, gi
++  integer, allocatable :: nb_atoms(:)
++  complex(DP), allocatable :: amat(:,:), bmat(:,:), cmat(:,:)
++  complex(DP) :: skval
+ 
+   real(DP), allocatable :: qmod (:), qmodg (:), qpg (:,:), &
+        ylmkq (:,:), ylmk0 (:,:)
+@@ -65,7 +70,7 @@
+ 
+   complex(DP) :: fact, fact1,z9aux(9)
+   complex(DP), allocatable :: aux1 (:), aux2 (:),&
+-       aux3 (:), aux5 (:), aux35(:,:), veff (:,:), sk(:)
++       aux3 (:), aux5 (:), aux35(:,:), veff (:,:)
+   ! work space
+   complex(DP), allocatable, target :: qgm(:)
+   ! the augmentation function at G
+@@ -81,7 +86,6 @@
+   int2(:,:,:,:,:) = (0.d0, 0.d0)
+   int4(:,:,:,:,:) = (0.d0, 0.d0)
+   int5(:,:,:,:,:) = (0.d0, 0.d0)
+-  allocate (sk  (  ngm))
+   allocate (aux1(  ngm))
+   allocate(aux35(9,128))
+   allocate (qmodg( ngm))
+@@ -138,6 +142,10 @@
+   !
+   do ntb = 1, ntyp
+      if (upf(ntb)%tvanp ) then
++        nb_atoms = pack([(nb,nb=1,nat)],ityp(1:nat)==ntb)
++        nb_count = size(nb_atoms)
++        allocate(amat(max(1,9*nat_l),gemm_gblock),bmat(gemm_gblock,nb_count))
++        allocate(cmat(max(1,9*nat_l),nb_count))
+         do ih = 1, nh (ntb)
+            do jh = ih, nh (ntb)
+               ijh = ijtoh(ih,jh,ntb) 
+@@ -151,67 +159,71 @@
+               !     NB: for this integral the moving atom and the atom of Q
+               !     do not necessarily coincide
+               !
++              ! Accumulate all atom pairs for this projector pair in BLAS-3.
++              ! Tile G to keep workspace bounded independently of ngm.
++              cmat = (0._dp, 0._dp)
++              do gb = 1, ngm, gemm_gblock
++                 ngb = min(gemm_gblock, ngm-gb+1)
++                 !$omp parallel do default(shared) private(na_l,na,nta,row,i,gi,skval)
++                 do na_l = 1, nat_l
++                    na = na_l
++                    if (nat_l < nat) na = atomo_l(na_l)
++                    nta = ityp(na)
++                    row = 9*(na_l-1)
++                    do i = 1, ngb
++                       gi = gb+i-1
++                       skval = vlocq(gi,nta) * eigts1(mill(1,gi),na) &
++                                              * eigts2(mill(2,gi),na) &
++                                              * eigts3(mill(3,gi),na)
++                       amat(row+1:row+3,i) = conjg(skval) * (g(1:3,gi)+xq(1:3))
++                       amat(row+4:row+6,i) = amat(row+1,i) * (g(1:3,gi)+xq(1:3))
++                       amat(row+7:row+8,i) = amat(row+2,i) * (g(2:3,gi)+xq(2:3))
++                       amat(row+9,i) = amat(row+3,i) * (g(3,gi)+xq(3))
++                    enddo
++                 enddo
++                 !$omp end parallel do
++                 !$omp parallel do default(shared) private(ib,nb,i,gi)
++                 do ib = 1, nb_count
++                    nb = nb_atoms(ib)
++                    do i = 1, ngb
++                       gi = gb+i-1
++                       bmat(i,ib) = qgmq(gi) * eigts1(mill(1,gi),nb) &
++                                             * eigts2(mill(2,gi),nb) &
++                                             * eigts3(mill(3,gi),nb)
++                    enddo
++                 enddo
++                 !$omp end parallel do
++                 if (nat_l > 0 .and. nb_count > 0) then
++                    call zgemm('N','N',9*nat_l,nb_count,ngb,(1._dp,0._dp), &
++                               amat,size(amat,1),bmat,size(bmat,1),(1._dp,0._dp),cmat,size(cmat,1))
++                 endif
++              enddo
++              do ib = 1, nb_count
++                 nb = nb_atoms(ib)
++                 do na_l = 1, nat_l
++                    na = na_l
++                    if (nat_l < nat) na = atomo_l(na_l)
++                    row = 9*(na_l-1)
++                    fact = eigqts(na)*conjg(eigqts(nb))
++                    z9aux = cmat(row+1:row+9,ib)
++                    z9aux(4:9) = conjg(fact)*tpiba2*omega*z9aux(4:9)
++                    int2(ih,jh,1:3,na,nb) = conjg(z9aux(1:3))*fact*fact1
++                    z9aux(1:3) = z9aux(4:6)
++                    z9aux(4) = z9aux(2)
++                    z9aux(5:6) = z9aux(7:8)
++                    z9aux(7) = z9aux(3)
++                    z9aux(8) = z9aux(6)
++                    call zcopy(9,z9aux(1),1,int5(ijh,1,1,na,nb),size(int5,1))
++                 enddo
++              enddo
++              ! Keep the separate effective-potential contraction unchanged.
+               do nb = 1, nat
+-                 if (ityp (nb) == ntb) then
++                 if (ityp(nb) == ntb) then
+                     do ig = 1, ngm
+-                       aux1 (ig) = qgmq (ig) * eigts1 (mill(1,ig), nb) &
+-                                             * eigts2 (mill(2,ig), nb) &
+-                                             * eigts3 (mill(3,ig), nb)
+-                    enddo
+-                    do na_l = 1, nat_l
+-                       if (nat_l < nat ) then 
+-                          na = atomo_l(na_l) 
+-                       else 
+-                          na = na_l
+-                       end if 
+-                       fact = eigqts (na) * CONJG(eigqts (nb) )
+-                       !
+-                       !    nb is the atom of the augmentation function
+-                       !
+-                       nta = ityp (na)
+-                       !  
+-                       do ig=1, ngm
+-                          sk(ig)=  vlocq(ig,nta) * eigts1(mill(1,ig), na) &
+-                                                 * eigts2(mill(2,ig), na) &
+-                                                 * eigts3(mill(3,ig), na)
+-                       enddo
+-                       ! 
+-                       ! FIXME: replace zgemv with zgemm
+-                       !
+-                       z9aux(:) = (0._dp, 0._dp)
+-                       !$omp parallel do default(shared) private(ig,aux35,i) reduction(+:z9aux)
+-                       do ig = 1, ngm, 128
+-                          ! Batch computation in aux35
+-                          do i = 1, min(128, ngm-ig+1)
+-                             aux35(1:3,i) = conjg(sk(ig+i-1)) * (g(1:3,ig+i-1) + xq (1:3))
+-                             aux35(4:6,i) = aux35(1,i) *  (g(1:3,ig+i-1) + xq (1:3))
+-                             aux35(7:8,i) = aux35(2,i) *  (g(2:3,ig+i-1) + xq (2:3))
+-                             aux35(9,i)   = aux35(3,i) *  (g(3,ig+i-1) + xq (3))
+-                          end do
+-                          ! Compute batch zgemv contribution
+-                          call zgemv('N', 9, min(128, ngm-ig+1), cmplx(1._dp, 0._dp,kind=dp), &
+-                                     aux35, 9, aux1(ig), 1, cmplx(1._dp, 0._dp,kind=dp), z9aux, 1)
+-                       end do 
+-                       z9aux(4:9) = conjg(fact)*tpiba2*omega*z9aux(4:9)
+-                       !
+-                       int2(ih,jh,1:3,na,nb) = conjg(z9aux(1:3)) * fact * fact1
+-                       ! 
+-                       z9aux(1:3) = z9aux(4:6)
+-                       z9aux( 4)  = z9aux (2)
+-                       z9aux(5:6) = z9aux(7:8)
+-                       z9aux(7)   = z9aux(3)
+-                       z9aux(8)   = z9aux(6)
+-                       !
+-                       call zcopy(9, z9aux(1),1, int5(ijh,1,1,na,nb), size(int5,1)) 
+-                       !
+-                    enddo
+-                    if (.not.lgamma) then
+-                       do ig = 1, ngm
+-                          aux1 (ig) = qgm (ig) * eigts1 (mill(1,ig), nb) &
+-                                               * eigts2 (mill(2,ig), nb) &
+-                                               * eigts3 (mill(3,ig), nb)
+-                       enddo
+-                    endif
++                       aux1(ig) = qgm(ig) * eigts1(mill(1,ig),nb) &
++                                          * eigts2(mill(2,ig),nb) &
++                                          * eigts3(mill(3,ig),nb)
++                    enddo
+                     do is = 1, nspin_mag
+                        z9aux(:) = (0._dp, 0._dp)
+                        !$omp parallel do default(shared) private(ig,aux35,i) reduction(+:z9aux)
+@@ -243,6 +255,7 @@
+               enddo
+            enddo
+         enddo
++        deallocate(amat,bmat,cmat,nb_atoms)
+         do ih = 1, nh (ntb)
+            do jh = ih + 1, nh (ntb)
+               !
+@@ -321,7 +334,6 @@
+   deallocate (qmodg)
+   deallocate(aux35)
+   deallocate (aux1)
+-  deallocate (sk)
+ 
+   call stop_clock ('dvanqq')
+   return

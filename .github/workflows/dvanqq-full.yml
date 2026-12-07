@@ -1,0 +1,30 @@
+name: QE full dvanqq regression
+on:
+  pull_request:
+    paths: ['research/dvanqq/full_regression.sh', 'research/dvanqq/compare_physical.py', 'research/dvanqq/dvanqq-gemm-experimental.patch', '.github/workflows/dvanqq-full.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+      - name: Comparator regression
+        run: python3 -B research/dvanqq/test_compare_physical.py
+      - name: Build original and patched QE; compare US and PAW tests
+        run: bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dvanqq-full-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7

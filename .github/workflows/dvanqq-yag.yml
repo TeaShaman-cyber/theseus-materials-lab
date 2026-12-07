@@ -1,0 +1,30 @@
+name: QE YAG performance comparison
+on:
+  pull_request:
+    paths: ['research/dvanqq/yag/**', 'research/dvanqq/yag_benchmark.sh', 'research/dvanqq/yag_compare.py', '.github/workflows/dvanqq-yag.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  yag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+      - name: Build and verify both QE binaries
+        run: bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Compare YAG dielectric response
+        run: bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dvanqq-yag-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7

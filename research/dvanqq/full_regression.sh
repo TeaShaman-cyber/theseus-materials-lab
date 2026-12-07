@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=$(pwd -P)
+out=$1
+rev=61569eb480231b649c47f631df9c5c83537df461
+src="$out/qe"
+build="$out/build"
+evidence="$out/evidence"
+mkdir -p "$evidence"
+git init -q "$src"
+git -C "$src" fetch --quiet --depth 1 https://github.com/QEF/q-e.git "$rev"
+git -C "$src" checkout --quiet --detach FETCH_HEAD
+test "$(git -C "$src" rev-parse HEAD)" = "$rev"
+python "$repo/research/dvanqq/make_patch.py" "$src/PHonon/PH/dvanqq.f90" > "$out/candidate.patch"
+cmp "$out/candidate.patch" "$repo/research/dvanqq/dvanqq-gemm-experimental.patch"
+git -C "$src" apply --check "$out/candidate.patch"
+git -C "$src" rev-parse HEAD > "$evidence/qe-revision.txt"
+git rev-parse HEAD > "$evidence/revision.txt"
+gfortran --version > "$evidence/compiler.txt"
+dpkg-query -W gfortran libopenblas-dev libfftw3-dev libopenmpi-dev > "$evidence/packages.txt"
+cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DQE_ENABLE_MPI=ON -DQE_ENABLE_OPENMP=ON -DQE_ENABLE_TEST=OFF \
+  -DQE_ENABLE_HDF5=OFF -DQE_ENABLE_SCALAPACK=OFF \
+  -DQE_FFTW_VENDOR=FFTW3 -DBLA_VENDOR=OpenBLAS > "$evidence/configure.log" 2>&1 || {
+    tail -60 "$evidence/configure.log"; exit 1;
+  }
+git -C "$src" submodule status > "$evidence/submodules.txt"
+cmake --build "$build" --parallel 4 --target qe_pw_exe qe_phonon_ph_exe > "$evidence/build-original.log" 2>&1 || {
+  tail -80 "$evidence/build-original.log"; exit 1;
+}
+cp -L "$build/bin/ph.x" "$out/ph-original"
+git -C "$src" apply "$out/candidate.patch"
+cmake --build "$build" --parallel 4 --target qe_phonon_ph_exe > "$evidence/build-candidate.log" 2>&1 || {
+  tail -80 "$evidence/build-candidate.log"; exit 1;
+}
+sha256sum "$out/ph-original" "$build/bin/ph.x" > "$evidence/binary-checksums.txt"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+physical="$out/physical"
+mkdir -p "$physical/pseudo"
+for pp in C.pz-rrkjus.UPF Ni.pbe-spn-kjpaw_psl.1.0.0.UPF; do
+  curl -fsSL --retry 2 --max-time 60 "https://pseudopotentials.quantum-espresso.org/upf_files/$pp" -o "$physical/pseudo/$pp"
+done
+sha256sum "$physical"/pseudo/* > "$evidence/pseudopotentials.txt"
+for spec in 'c c.phG.in Cg.dyn' 'nipaw nipaw.phX.in niX.dyn'; do
+  read -r label ph dyn <<< "$spec"
+  a="$physical/original/$label"
+  b="$physical/candidate/$label"
+  mkdir -p "$a/scratch" "$b"
+  cp "$src/test-suite/ph_base/$label.scf.in" "$a/scf.in"
+  cp "$src/test-suite/ph_base/$ph" "$a/ph.in"
+  cp "$a/ph.in" "$b/ph.in"
+  (cd "$a"; export ESPRESSO_TMPDIR="$a/scratch"; mpirun -np 2 "$build/bin/pw.x" -in scf.in > "$evidence/$label-scf.log" 2>&1)
+  grep -q 'convergence has been achieved' "$evidence/$label-scf.log"
+  grep -q 'JOB DONE.' "$evidence/$label-scf.log"
+  cp -a "$a/scratch" "$b/scratch"
+  (cd "$a"; export ESPRESSO_TMPDIR="$a/scratch"; mpirun -np 2 "$out/ph-original" -in ph.in > ph.out 2>&1)
+  cp "$a/ph.out" "$evidence/$label-original.log"
+  (cd "$b"; export ESPRESSO_TMPDIR="$b/scratch"; mpirun -np 2 "$build/bin/ph.x" -in ph.in > ph.out 2>&1)
+  cp "$b/ph.out" "$evidence/$label-candidate.log"
+  cp "$a/$dyn" "$evidence/$label-original.dyn"
+  cp "$b/$dyn" "$evidence/$label-candidate.dyn"
+  python "$repo/research/dvanqq/compare_physical.py" "$a" "$b" "$dyn" | tee -a "$evidence/physical.log"
+done

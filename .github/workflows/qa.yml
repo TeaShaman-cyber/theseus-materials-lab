@@ -1,7 +1,7 @@
 name: Research QA
 on:
   push:
-    branches: [main]
+    branches: [main, 'research/24-*']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -33,6 +33,7 @@ jobs:
           export COVERAGE_FILE="$out/coverage-data"
           python -m ruff check --no-cache materials_lab experiments tests/test_baseline.py tests/test_optics.py tests/test_coupled.py tests/test_kinetics.py tests/test_passive.py tests/test_unified_screen.py tests/test_heat_capacity.py tests/test_qe_mesh.py tests/test_mode_balance.py tests/test_optical_sink.py tests/test_carrier_ladder.py tests/test_cavity_balance.py tests/test_four_level.py tests/test_purcell_cooling.py tests/test_purcell_screen.py tests/test_phonon_bath.py tests/test_phonon_bath_screen.py tests/test_phonix_yag_audit.py
           python -m ruff check --config QA/ruff-donor.toml --no-cache tools/research tests/test_python_crap.py tests/test_sonar_scope.py
+          if [ -d research/dvanqq ]; then python -m ruff check --no-cache research/dvanqq; fi
           python -B -m coverage run --rcfile=QA/coverage.ini -m unittest discover -s tests -v
           python -m coverage report --rcfile=QA/coverage.ini --fail-under=90
           python -m coverage json --rcfile=QA/coverage.ini -o "$out/coverage.json"
@@ -90,6 +91,7 @@ jobs:
   sonar:
     if: >-
       vars.SONAR_CI_ENABLED == 'true' &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') &&
       (github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository)
     needs: baseline
@@ -121,6 +123,9 @@ jobs:
           jq -n --arg expected_sha "$MEASURED_SHA" --rawfile report_json "$EVIDENCE/crap.json" --rawfile coverage_json "$EVIDENCE/coverage.json" --rawfile xml "$EVIDENCE/coverage.xml" '{expected_sha:$expected_sha,report_json:$report_json,coverage_json:$coverage_json,xml:$xml}' | python3 tools/research/sonar_scope.py > "$EVIDENCE/scan-scope.json"
           exclusions="$(jq -er '.unmeasured_python | join(",")' "$EVIDENCE/scan-scope.json")"
           printf 'exclusions=%s\n' "$exclusions" >> "$GITHUB_OUTPUT"
+          sources=materials_lab,experiments,tools
+          if [ -d research/dvanqq ]; then sources="$sources,research/dvanqq"; fi
+          printf 'sources=%s\n' "$sources" >> "$GITHUB_OUTPUT"
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad
         id: auth
         with:
@@ -133,7 +138,8 @@ jobs:
           args: >-
             -Dsonar.organization=teashaman-cyber
             -Dsonar.projectKey=TeaShaman-cyber_theseus-materials-lab
-            -Dsonar.sources=materials_lab,experiments,tools
+            -Dsonar.sources=${{ steps.scope.outputs.sources }}
+            -Dsonar.exclusions=research/dvanqq/**/test_*.py
             -Dsonar.tests=tests
             -Dsonar.scm.revision=${{ github.event.pull_request.head.sha || github.sha }}
             -Dsonar.python.coverage.reportPaths=${{ runner.temp }}/sonar-evidence/coverage.xml
