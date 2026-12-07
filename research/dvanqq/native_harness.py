@@ -1,6 +1,6 @@
 """Extract and compile the actual QE integral loop with a synthetic fixture."""
-from pathlib import Path
 import sys
+from pathlib import Path
 
 HEADER = """
 module fixture
