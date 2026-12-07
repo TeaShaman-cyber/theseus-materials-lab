@@ -11,6 +11,7 @@
   ecutrho = 336.0
   ecutwfc = 84.0
   ibrav = -3
+  force_symmorphic = .true.
   A = 11.9967019172
   nat = 80
   ntyp = 3
