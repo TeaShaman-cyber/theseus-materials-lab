@@ -14,6 +14,8 @@ jobs:
       OMP_NUM_THREADS: '1'
       OPENBLAS_NUM_THREADS: '1'
       GFORTRAN_UNBUFFERED_ALL: 'y'
+      OMPI_MCA_pml: ob1
+      OMPI_MCA_btl: self,sm,tcp
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -42,6 +44,7 @@ jobs:
           set -euo pipefail
           source "$CONDA/etc/profile.d/conda.sh"
           conda activate "$RUNNER_TEMP/qe"
+          mpirun --use-hwthread-cpus -np 4 /bin/true
           cd "$RUNNER_TEMP/yag-kmesh"
           date -u > scf.started
           rc=0
