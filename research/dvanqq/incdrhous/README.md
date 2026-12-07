@@ -21,3 +21,20 @@ The latter branches are conditional. This is a bounded mixed call/dataflow graph
 Physics sources: Dal Corso, Phys Rev B 56 R11369 (1997), DOI 10.1103/PhysRevB.56.R11369 (ultrasoft DFPT accounts for position-dependent overlap and density augmentation); Hubbard-corrected DFPT, DOI 10.1103/PhysRevB.101.064305. These support separating displacement and electric-field response but do not validate removal of any QE stage. The OpenAI matrix exponent 9/4 work motivates structural exploration, not an algorithm used here.
 
 For upstream: keep patches minimal and separate, share source-linked evidence, native and full physical tests, instrumented YAG stage timings. Further review includes independent original/v1/v2 regression, noncollinear counterpart, small-memory/rank cases and repeat representative native benchmarks. No upstream post yet.
+
+## Semantic Evidence donor
+
+Read-only review of TeaShaman-cyber/theseus-semantic-evidence at
+187cd8cad3e31bdce2baac2b10b23b7d81031326: docs/qa.md, test_fusion_properties.py
+and test_partition_cache_properties.py. Reuse scoped evidence, independent
+oracle and explicit mutation disposition; do not import the CFG/SSA framework
+or expand the research scope. Native Fortran CI now deliberately changes
+T to C, negates GEMM alpha, and expands the occupied-band extent. Each must
+compile and be rejected by the existing numerical oracle (STOP 1), not
+merely fail to compile or time out. These are three targeted negative
+controls, not general mutation coverage. The production QE patch is unchanged.
+
+Full physical regression run 47893146586 and repeat 47893945392 both
+completed successfully (native and physical jobs). First run: zero printed
+frequency and pre-diagonalization differences for carbon US Gamma (6/133)
+and nickel PAW finite-q (3/85). No full-YAG timing yet for incdrhous.

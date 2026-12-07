@@ -24,6 +24,21 @@ jobs:
           python3 research/dvanqq/incdrhous/native.py > "$out/harness.f90"
           gfortran -O2 -g -fcheck=bounds -fopenmp "$out/harness.f90" -lopenblas -o "$out/harness"
           OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$out/harness" | tee "$out/native.log"
+          # Semantic Evidence donor: demonstrate that the oracle rejects plausible wrong transformations.
+          for mutant in conjugate wrong-sign occupied-extent; do
+            case "$mutant" in
+              conjugate) sed "s/zgemm('N','T'/zgemm('N','C'/" "$out/harness.f90" > "$out/mutant.f90" ;;
+              wrong-sign) sed "s/nbnd,(1.d0,0.d0),/nbnd,(-1.d0,0.d0),/" "$out/harness.f90" > "$out/mutant.f90" ;;
+              occupied-extent) sed "s/npwq,nbnd_occ(ikk),nbnd,/npwq,nbnd,nbnd,/" "$out/harness.f90" > "$out/mutant.f90" ;;
+            esac
+            if cmp -s "$out/harness.f90" "$out/mutant.f90"; then echo "mutation not applied: $mutant"; exit 1; fi
+            gfortran -O2 -g -fcheck=bounds -fopenmp "$out/mutant.f90" -lopenblas -o "$out/mutant"
+            rc=0
+            OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$out/mutant" > "$out/$mutant.log" 2>&1 || rc=$?
+            test "$rc" = 1 || { cat "$out/$mutant.log"; echo "unexpected mutant exit=$rc"; exit 1; }
+            grep -q '^STOP 1$' "$out/$mutant.log"
+            echo "KILLED $mutant: numerical oracle" | tee -a "$out/mutation.log"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
