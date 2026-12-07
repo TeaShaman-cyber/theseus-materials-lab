@@ -3,16 +3,26 @@ set -euo pipefail
 repo=$(pwd -P)
 out=$1
 mode=${2:-v1}
-case "$mode" in v1|groups|incdrhous|pulay) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
+case "$mode" in v1|groups|incdrhous|pulay|upstream-dvanqq|upstream-incdrhous|upstream-addusddens_pulay) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
 rev=61569eb480231b649c47f631df9c5c83537df461
+remote=https://github.com/QEF/q-e.git
+if [[ "$mode" = upstream-* ]]; then
+  rev=$(cat "$repo/research/dvanqq/upstream/revision.txt")
+  remote=https://gitlab.com/QEF/q-e.git
+fi
 src="$out/qe"
 build="$out/build"
 evidence="$out/evidence"
 mkdir -p "$evidence"
 git init -q "$src"
-git -C "$src" fetch --quiet --depth 1 https://github.com/QEF/q-e.git "$rev"
+git -C "$src" fetch --quiet --depth 1 "$remote" "$rev"
 git -C "$src" checkout --quiet --detach FETCH_HEAD
 test "$(git -C "$src" rev-parse HEAD)" = "$rev"
+if [[ "$mode" = upstream-* ]]; then
+  (cd "$src"; sha256sum -c "$repo/research/dvanqq/upstream/source.sha256")
+  comparison_patch="$repo/research/dvanqq/upstream/${mode#upstream-}.patch"
+  git -C "$src" apply --check "$comparison_patch"
+else
 python "$repo/research/dvanqq/make_patch.py" "$src/PHonon/PH/dvanqq.f90" > "$out/candidate.patch"
 cmp "$out/candidate.patch" "$repo/research/dvanqq/dvanqq-gemm-experimental.patch"
 git -C "$src" apply --check "$out/candidate.patch"
@@ -39,9 +49,12 @@ if [[ "$mode" = groups || "$mode" = incdrhous || "$mode" = pulay ]]; then
 else
   comparison_patch="$out/candidate.patch"
 fi
+fi
 printf '%s\n' "$mode" > "$evidence/comparison-mode.txt"
 git -C "$src" rev-parse HEAD > "$evidence/qe-revision.txt"
 git rev-parse HEAD > "$evidence/revision.txt"
+cp "$comparison_patch" "$evidence/comparison.patch"
+sha256sum "$comparison_patch" > "$evidence/patch.sha256"
 gfortran --version > "$evidence/compiler.txt"
 dpkg-query -W gfortran libopenblas-dev libfftw3-dev libopenmpi-dev > "$evidence/packages.txt"
 coverage_flags=()
@@ -97,10 +110,10 @@ for spec in 'c c.phG.in Cg.dyn' 'nipaw nipaw.phX.in niX.dyn'; do
   grep -q 'convergence has been achieved' "$evidence/$label-scf.log"
   grep -q 'JOB DONE.' "$evidence/$label-scf.log"
   cp -a "$a/scratch" "$b/scratch"
-  (cd "$a"; export ESPRESSO_TMPDIR="$a/scratch"; GCOV_PREFIX="$out/counters-original" GCOV_PREFIX_STRIP=0 mpirun -np 2 "$out/ph-original" -in ph.in > ph.out 2>&1)
-  cp "$a/ph.out" "$evidence/$label-original.log"
-  (cd "$b"; export ESPRESSO_TMPDIR="$b/scratch"; GCOV_PREFIX="$out/counters-candidate" GCOV_PREFIX_STRIP=0 mpirun -np 2 "$build/bin/ph.x" -in ph.in > ph.out 2>&1)
-  cp "$b/ph.out" "$evidence/$label-candidate.log"
+  (cd "$a"; export ESPRESSO_TMPDIR="$a/scratch"; GCOV_PREFIX="$out/counters-original" GCOV_PREFIX_STRIP=0 mpirun -np 2 "$out/ph-original" -in ph.in > "$evidence/$label-original.log" 2>&1)
+  cp "$evidence/$label-original.log" "$a/ph.out"
+  (cd "$b"; export ESPRESSO_TMPDIR="$b/scratch"; GCOV_PREFIX="$out/counters-candidate" GCOV_PREFIX_STRIP=0 mpirun -np 2 "$build/bin/ph.x" -in ph.in > "$evidence/$label-candidate.log" 2>&1)
+  cp "$evidence/$label-candidate.log" "$b/ph.out"
   cp "$a/$dyn" "$evidence/$label-original.dyn"
   cp "$b/$dyn" "$evidence/$label-candidate.dyn"
   python "$repo/research/dvanqq/compare_physical.py" "$a" "$b" "$dyn" | tee -a "$evidence/physical.log"

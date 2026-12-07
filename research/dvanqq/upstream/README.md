@@ -1,0 +1,31 @@
+# Independent Quantum ESPRESSO upstream candidates (draft)
+Official GitLab develop read 2026-12-07:
+083f60e1ea5d85c19f0621e6040d5aab460028e9. GitHub mirror develop was
+61569eb480231b649c47f631df9c5c83537df461. Three exact upstream files
+retrieved by pinned GitLab API revision; source.sha256 binds base files.
+Only differences in target source: qvan2 now takes omega explicitly,
+and addusddens_pulay imports omega. Rebased by preserving those changes
+on the previous verified candidates. All three apply cleanly to the
+current exact files; incdrhous patch is byte-identical to earlier patch.
+No full build of new base yet.
+
+| Candidate | Scope | Prior evidence |
+|---|---|---|
+| incdrhous.patch | Independent 5-line addition, 3-line deletion; ZGEMM N,T | Native speedup 5.835x in largest fixture, normalized error 4.04e-15, physical controls, 3 targeted mutants rejected, advisory CRAP |
+| dvanqq.patch | v1 and v2 squashed into one self-contained diff | Native comparisons, physical controls, matched traced YAG v1 390.579s vs v2 248.656s (one run, 1.571x) |
+| addusddens_pulay.patch | Independent atom-major phase and displacement cache | Native 7-case PASS; 2.016x sparse and 1.757x dense 80-atom G8193 fixtures; matched physical controls on previous base |
+
+Prior evidence links:
+- https://github.com/TeaShaman-cyber/theseus-materials-lab/actions/runs/47896674905
+- https://github.com/TeaShaman-cyber/theseus-materials-lab/actions/runs/47898944067
+- https://github.com/TeaShaman-cyber/theseus-materials-lab/actions/runs/47877558577
+- https://github.com/TeaShaman-cyber/theseus-materials-lab/actions/runs/47904054424
+
+New matrix compares pristine pinned official GitLab QE against each patch
+independently, not against a stack of local optimizations. Source identities
+verified before patching; identical SCF scratch for each pair, existing
+US carbon Gamma and PAW nickel finite-q physical oracle. Full noncollinear,
+restart and end-to-end YAG convergence remain unverified. Pulay changes
+summation order and adds ngm*npe complex scratch; no bitwise-equivalence
+or universal acceleration claim. dvanqq grouping is not a new asymptotic
+matrix multiplication algorithm. No upstream submission or merge yet.
