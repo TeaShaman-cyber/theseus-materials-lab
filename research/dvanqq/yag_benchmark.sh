@@ -7,6 +7,13 @@ evidence="$out/evidence"
 work="$out/yag"
 mkdir -p "$evidence" "$work/scf/pseudo" "$work/scf/out"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+phase=${QE_YAG_PHASE:-all}
+case "$phase" in all|prepare|candidate|original|compare) ;; *) exit 2 ;; esac
+if [[ "$phase" = compare ]]; then
+    python3 "$repo/research/dvanqq/yag_compare.py" "$evidence"
+    exit
+fi
+if [[ "$phase" = all || "$phase" = prepare ]]; then
 archive="$work/sssp.tar.gz"
 curl -fsSL --retry 2 --max-time 180 \
   https://archive.materialscloud.org/api/records/rcyfm-68h65/files/SSSP_1.3.0_PBE_efficiency.tar.gz/content -o "$archive"
@@ -27,7 +34,18 @@ cp "$repo/research/dvanqq/yag/"{scf.in,ph.in,checksums.md5} "$work/scf/"
 (cd "$work/scf"; timeout --kill-after=20s 1500s mpirun --use-hwthread-cpus -np 4 "$out/build/bin/pw.x" -in scf.in) > "$evidence/yag-scf.log" 2>&1
 grep -q 'convergence has been achieved' "$evidence/yag-scf.log"
 grep -q 'JOB DONE.' "$evidence/yag-scf.log"
+fi
+if [[ "$phase" = prepare ]]; then exit; fi
+grep -q 'convergence has been achieved' "$evidence/yag-scf.log"
+grep -q 'JOB DONE.' "$evidence/yag-scf.log"
+
+# Override only the solver deadline; preserve the physical input.
+ph_limit=${QE_PH_SECONDS:-1200}
+outer_limit=$((ph_limit+300))
+sed "s/max_seconds = 1200/max_seconds = $ph_limit/" "$repo/research/dvanqq/yag/ph.in" > "$work/scf/ph.in"
+cp "$work/scf/ph.in" "$evidence/yag-ph.in"
 for label in candidate original; do
+    if [[ "$phase" != all && "$phase" != "$label" ]]; then continue; fi
     binary="$out/build/bin/ph.x"
     if [[ "$label" = original ]]; then binary="$out/ph-original"; fi
     dir="$work/$label"
@@ -37,10 +55,17 @@ for label in candidate original; do
     sha256sum "$binary" > "$evidence/yag-$label-binary.txt"
     date -u +%FT%TZ > "$evidence/yag-$label-start.txt"
     rc=0
-    (cd "$dir"; time timeout --kill-after=20s 1500s mpirun --use-hwthread-cpus -np 4 "$binary" -in ph.in > "$evidence/yag-$label.log" 2>&1) 2> "$evidence/yag-$label-time.txt" || rc=$?
+    if [[ "${QE_TRACE:-0}" == 1 ]]; then
+        (cd "$dir"; time python3 "$repo/research/dvanqq/trace/monitor.py" \
+          --log "$evidence/yag-$label.log" --trace "$evidence/trace-$label" -- \
+          timeout --kill-after=20s "${outer_limit}s" mpirun --use-hwthread-cpus -np 4 "$binary" -in ph.in) \
+          2> "$evidence/yag-$label-time.txt" || rc=$?
+    else
+    (cd "$dir"; time timeout --kill-after=20s "${outer_limit}s" mpirun --use-hwthread-cpus -np 4 "$binary" -in ph.in > "$evidence/yag-$label.log" 2>&1) 2> "$evidence/yag-$label-time.txt" || rc=$?
+    fi
     printf '%s\n' "$rc" > "$evidence/yag-$label-exit.txt"
     date -u +%FT%TZ > "$evidence/yag-$label-end.txt"
     grep -Ei 'dvanqq|JOB DONE|Dielectric constant in cartesian axis' "$evidence/yag-$label.log" | tail -10 || true
     echo "$label exit=$rc"
 done
-python3 "$repo/research/dvanqq/yag_compare.py" "$evidence"
+if [[ "$phase" = all ]]; then python3 "$repo/research/dvanqq/yag_compare.py" "$evidence"; fi
