@@ -1,0 +1,95 @@
+name: YAG NC k-mesh validation
+on:
+  push:
+    branches: ['research/6-yag-kmesh']
+    paths: ['research/yag-kmesh/**', '.github/workflows/yag-kmesh.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dielectric:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      GFORTRAN_UNBUFFERED_ALL: 'y'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install same solver and verify inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/yag-kmesh"
+          mkdir -p "$out/pseudo" "$out/out" "$out/DYN_MAT"
+          cp research/yag-kmesh/* "$out/"
+          cd "$out"
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD > revision.txt
+          nproc > cpus.txt
+          free -h > memory.txt
+          df -h > disk.txt
+          curl -fLsS --retry 2 --max-time 120 https://github.com/JuliaMolSim/PseudoLibrary/releases/download/v0.2.2/dojo.nc.sr.pbe.v0_4_1.standard.upf.tar.gz -o dojo.tar.gz
+          echo '263dca03395a13c4a2cc4690fc1344516954be69f1aa7ddfccda2a3a87e9f5e1  dojo.tar.gz' | sha256sum -c
+          tar -xzf dojo.tar.gz -C pseudo Al.upf O.upf Y.upf
+          sha256sum -c checksums.sha256
+          "${CONDA:?runner conda unavailable}/bin/conda" create -y -p "$RUNNER_TEMP/qe" --override-channels -c conda-forge 'qe=7.5=h19104ac_2' 'openmpi=5.0.11=hee33aa4_1' 'libgfortran5=16.2.0=h6b99dfc_7'
+          "$CONDA/bin/conda" list -p "$RUNNER_TEMP/qe" > versions.txt
+      - name: SCF
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$CONDA/etc/profile.d/conda.sh"
+          conda activate "$RUNNER_TEMP/qe"
+          cd "$RUNNER_TEMP/yag-kmesh"
+          date -u > scf.started
+          rc=0
+          timeout --kill-after=20s 5700s mpirun --use-hwthread-cpus -np 4 pw.x -in scf.in >scf.out 2>scf.err || rc=$?
+          echo "$rc" >scf.status
+          date -u >scf.finished
+          tail -30 scf.out
+          test "$rc" = 0
+          grep -q 'convergence has been achieved' scf.out
+          grep -q 'JOB DONE' scf.out
+          test -s out/aiida.save/wfc1.hdf5
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: yag-kmesh-scf-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/yag-kmesh/*.txt
+            ${{ runner.temp }}/yag-kmesh/*.in
+            ${{ runner.temp }}/yag-kmesh/*.sha256
+            ${{ runner.temp }}/yag-kmesh/scf.*
+          retention-days: 7
+      - name: Electronic dielectric DFPT
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$CONDA/etc/profile.d/conda.sh"
+          conda activate "$RUNNER_TEMP/qe"
+          cd "$RUNNER_TEMP/yag-kmesh"
+          date -u >ph.started
+          rc=0
+          timeout --kill-after=20s 12900s mpirun --use-hwthread-cpus -np 4 ph.x -in ph.in >ph.out 2>ph.err || rc=$?
+          echo "$rc" >ph.status
+          date -u >ph.finished
+          tail -50 ph.out
+          test "$rc" = 0
+          grep -q 'JOB DONE' ph.out
+          grep -q '<DONE_ELECTRIC_FIELD>true</DONE_ELECTRIC_FIELD>' out/_ph0/aiida.phsave/tensors.xml
+          cat out/_ph0/aiida.phsave/tensors.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: yag-kmesh-result-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/yag-kmesh/*.txt
+            ${{ runner.temp }}/yag-kmesh/*.in
+            ${{ runner.temp }}/yag-kmesh/*.sha256
+            ${{ runner.temp }}/yag-kmesh/scf.*
+            ${{ runner.temp }}/yag-kmesh/ph.*
+            ${{ runner.temp }}/yag-kmesh/out/_ph0/aiida.phsave/tensors.xml
+            ${{ runner.temp }}/yag-kmesh/out/_ph0/aiida.phsave/status_run.xml
+          retention-days: 7
