@@ -1,0 +1,38 @@
+name: Meep optical benchmark
+on:
+  pull_request:
+    paths: ['experiments/meep_fresnel.py', '.github/workflows/meep.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fresnel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Independent FDTD benchmark
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/meep-evidence"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/revision.txt"
+          docker pull ubuntu@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+          docker image inspect ubuntu@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb --format '{{index .RepoDigests 0}}' > "$out/image.txt"
+          docker run --rm -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
+            -e PYTHONPATH=/src -v "$PWD:/src:ro" -v "$out:/out" -w /out ubuntu@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb bash -ec '
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-meep=1.17.1-1build1 python3-matplotlib >/out/install.log
+              dpkg-query -W > /out/packages.txt
+              /usr/bin/python3 -B -m experiments.meep_fresnel
+            ' > "$out/solver.log" 2>&1 || { tail -30 "$out/solver.log"; exit 1; }
+          cat "$out/fresnel.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: meep-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/meep-evidence
+          retention-days: 7
