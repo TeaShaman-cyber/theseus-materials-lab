@@ -2,6 +2,8 @@
 set -euo pipefail
 repo=$(pwd -P)
 out=$1
+mode=${2:-v1}
+case "$mode" in v1|groups) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
 rev=61569eb480231b649c47f631df9c5c83537df461
 src="$out/qe"
 build="$out/build"
@@ -14,6 +16,16 @@ test "$(git -C "$src" rev-parse HEAD)" = "$rev"
 python "$repo/research/dvanqq/make_patch.py" "$src/PHonon/PH/dvanqq.f90" > "$out/candidate.patch"
 cmp "$out/candidate.patch" "$repo/research/dvanqq/dvanqq-gemm-experimental.patch"
 git -C "$src" apply --check "$out/candidate.patch"
+if [[ "$mode" = groups ]]; then
+  git -C "$src" apply "$out/candidate.patch"
+  python "$repo/research/dvanqq/groups/make_groups.py" "$src/PHonon/PH/dvanqq.f90" > "$out/groups.patch"
+  cmp "$out/groups.patch" "$repo/research/dvanqq/groups/dvanqq-groups.patch"
+  git -C "$src" apply --check "$out/groups.patch"
+  comparison_patch="$out/groups.patch"
+else
+  comparison_patch="$out/candidate.patch"
+fi
+printf '%s\n' "$mode" > "$evidence/comparison-mode.txt"
 git -C "$src" rev-parse HEAD > "$evidence/qe-revision.txt"
 git rev-parse HEAD > "$evidence/revision.txt"
 gfortran --version > "$evidence/compiler.txt"
@@ -29,7 +41,7 @@ cmake --build "$build" --parallel 4 --target qe_pw_exe qe_phonon_ph_exe > "$evid
   tail -80 "$evidence/build-original.log"; exit 1;
 }
 cp -L "$build/bin/ph.x" "$out/ph-original"
-git -C "$src" apply "$out/candidate.patch"
+git -C "$src" apply "$comparison_patch"
 cmake --build "$build" --parallel 4 --target qe_phonon_ph_exe > "$evidence/build-candidate.log" 2>&1 || {
   tail -80 "$evidence/build-candidate.log"; exit 1;
 }

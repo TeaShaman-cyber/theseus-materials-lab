@@ -1,0 +1,27 @@
+name: QE v1 versus grouped v2 physical regression
+on:
+  push:
+    branches: ['research/24-dvanqq-projector-groups']
+    paths: ['research/dvanqq/full_regression.sh', '.github/workflows/dvanqq-groups-physical.yml']
+permissions:
+  contents: read
+jobs:
+  physical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+      - name: Build v1 and v2, compare physical results
+        run: bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq" groups
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dvanqq-groups-physical-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
