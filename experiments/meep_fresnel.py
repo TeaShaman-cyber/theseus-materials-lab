@@ -1,7 +1,6 @@
 """Independent 1D FDTD check of a lossless dielectric interface."""
 import json
 import math
-import sys
 from pathlib import Path
 
 from materials_lab.optics import planar_rt
@@ -53,9 +52,9 @@ def simulate(mp, resolution):
 def main():
     import meep as mp
 
-    rows = [simulate(mp, resolution) for resolution in (40, 80)]
+    rows = [simulate(mp, resolution) for resolution in (80, 160)]
     expected = planar_rt(1, 2, [], 0.87, 0, "s")
-    Path(sys.argv[1]).write_text(json.dumps({
+    Path("fresnel.json").write_text(json.dumps({
         "meep_version": mp.__version__, "wavelength_um": 0.87,
         "expected_R": expected[0], "expected_T": expected[1], "runs": rows,
     }, indent=2) + "\n")
