@@ -1,0 +1,41 @@
+# Experimental BLAS-3 optimization of Quantum ESPRESSO dvanqq
+
+This is a research candidate, not an accepted QE change. See Materials Lab #24; the YAG dielectric calculation remains separately tracked in #6. No upstream submission yet.
+
+## Evidence and scope
+
+Recovered Codespaces archive SHA256 eb12590ea9e9246381bf23b7796cdd1b99f2599235fb53d9d1d994722e2f7a70: all 32 automatic GDB samples include dvanqq. Last output was still at representation 240 after 18m22s; workspace shutdown preceded final solver status. This is a sampled hot stage, not a proven deadlock or crash.
+
+Target: QE develop commit 61569eb480231b649c47f631df9c5c83537df461, PHonon/PH/dvanqq.f90. It retains the FIXME about ZGEMM and performs 128-G-vector tiled ZGEMV. The patch is derived from QE's GPL-covered code and retains that upstream licensing. Source: https://github.com/QEF/q-e/blob/61569eb480231b649c47f631df9c5c83537df461/PHonon/PH/dvanqq.f90 .
+
+## Algebra
+
+For fixed augmentation species and projector pair, let a label moving atoms and b label augmentation atoms, k = G+q. Define
+- A[(a,r),G] = conjugate(vlocq[G,type(a)] * phase[G,a]) * monomial_r(k), r=1..9, ordered x,y,z,xx,xy,xz,yy,yz,zz;
+- B[G,b] = qgmq[G] * phase[G,b];
+- Z[(a,r),b] = sum_G A[(a,r),G] B[G,b].
+
+The current loop computes nine entries of Z for each a,b using GEMV. The candidate builds A once per G tile and projector pair, B once per tile and partner, accumulates Z with ZGEMM, then applies the unchanged complex phase factors, scaling and 9-element symmetric scatter into int2/int5. The conjugation is in A, not in BLAS. The separate int1/int4 contraction still uses qgm (not qgmq), and the MPI reductions, qvan2 and other paths remain intact. This is equality in exact arithmetic, not bitwise equivalence in floating-point. Summation order changes.
+
+With 80 moving atoms, 48 partners and 256 G vectors per tile, A/B/Z scratch totals 3,698,688 bytes per rank (3.53 MiB), independent of the total G count. A is still recomputed across different projector pairs; not yet a cross-pair caching optimization. This reduces repeated packing work but does not reduce the classical multiplication's asymptotic arithmetic count. Fortran memory order, thread scaling, cache packing, allocation and real QE end-to-end effects require measurement.
+
+Repo Search: structural discovery DEGRADED (one recovered lexical timeout, 54 corpora), targeted Matrix.mul_apply FOUND, 54 corpora, zero unavailable. Exact context of anthropic-3sum-apsp, ThreeSumApsp.Corollary40.mul_apply_eq_blockOfRows_mul, source commit e1a4e6508154ea59f030480661590a9fe3018011, Corollary40.lean:93–103, supports row-block decomposition over integers; it is not a floating-point or QE proof. The actual complex identity follows directly by expanding the finite sum. OpenAI Nov 24 2026 matrix exponent manuscript (https://github.com/openai/math/tree/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026) motivated exploring matrix structure; no new asymptotic algorithm used.
+
+## Reproduce
+
+    curl -fsSL https://raw.githubusercontent.com/QEF/q-e/61569eb480231b649c47f631df9c5c83537df461/PHonon/PH/dvanqq.f90 -o /tmp/dvanqq.f90
+    python3 research/dvanqq/make_patch.py /tmp/dvanqq.f90 > /tmp/dvanqq.patch
+    # In a clean checkout of the exact upstream revision:
+    git apply --check /tmp/dvanqq.patch
+    git apply /tmp/dvanqq.patch
+
+The generator rejects unexpected source hashes. The committed patch contains original upstream context/whitespace; do not strip it. No full QE compilation or physical regression yet.
+
+With NumPy 1.26.4 on exe.dev, single thread, execute:
+
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 -B research/dvanqq/benchmark.py
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 -B -c 'import sys; sys.path.insert(0,"research/dvanqq"); from benchmark import case; print(case(80,48,49204,True,17))'
+
+Synthetic complex FP64, one projector pair; includes Gamma, non-Gamma and partial final G tiles. G count 49,204 approximates one quarter of 196,814 dense G vectors reported in YAG log, not a measured rank-local distribution. Reference and candidate NumPy contractions and postprocessed outputs checked. Observed timings: 80/48/2049: 0.522 vs 0.166 s; 80/48/49204: 20.086 vs 3.608 s, ratio 5.567, relative L2 9.54e-16. Single illustrative timing, not a fair native Fortran performance comparison; Python loop overhead and BLAS backend affect ratio. Random sk/B inputs are not QE wavefunctions or physical augmentation data. Atom subset indices, MPI, noncollinear spin, real QE tensor layouts and full solver integration are NOT yet runtime-validated.
+
+Next: compile exact patched QE or an extracted Fortran harness, compare all affected integral tensors against original using identical inputs (Gamma/non-Gamma, selected atoms, noncollinear, MPI), benchmark native code with repeated timings/memory, and run dielectric/phonon regressions. Only then consider upstream review. Do not equate synthetic contraction agreement with dielectric tensor validation.
