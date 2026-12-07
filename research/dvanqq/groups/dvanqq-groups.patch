@@ -1,0 +1,139 @@
+--- a/PHonon/PH/dvanqq.f90
++++ b/PHonon/PH/dvanqq.f90
+@@ -60,6 +60,11 @@
+   integer, allocatable :: nb_atoms(:)
+   complex(DP), allocatable :: amat(:,:), bmat(:,:), cmat(:,:)
+   complex(DP) :: skval
++  integer, parameter :: projector_group = 4
++  integer :: npairs, pair0, pair, active, p, col
++  integer, allocatable :: pair_i(:), pair_j(:)
++  complex(DP), allocatable :: qcache0(:,:), qcacheq(:,:)
++  complex(DP) :: phase_nb
+ 
+   real(DP), allocatable :: qmod (:), qmodg (:), qpg (:,:), &
+        ylmkq (:,:), ylmk0 (:,:)
+@@ -144,26 +149,35 @@
+      if (upf(ntb)%tvanp ) then
+         nb_atoms = pack([(nb,nb=1,nat)],ityp(1:nat)==ntb)
+         nb_count = size(nb_atoms)
+-        allocate(amat(max(1,9*nat_l),gemm_gblock),bmat(gemm_gblock,nb_count))
+-        allocate(cmat(max(1,9*nat_l),nb_count))
+-        do ih = 1, nh (ntb)
+-           do jh = ih, nh (ntb)
+-              ijh = ijtoh(ih,jh,ntb) 
+-              !
+-              !    compute the augmentation function
+-              !
+-              call qvan2 (ngm, ih, jh, ntb, qmodg, qgm, ylmk0)
+-              !
+-              if (.not.lgamma) call qvan2 (ngm, ih, jh, ntb, qmod, qgmq, ylmkq)
+-              !
+-              !     NB: for this integral the moving atom and the atom of Q
+-              !     do not necessarily coincide
+-              !
+-              ! Accumulate all atom pairs for this projector pair in BLAS-3.
+-              ! Tile G to keep workspace bounded independently of ngm.
+-              cmat = (0._dp, 0._dp)
+-              do gb = 1, ngm, gemm_gblock
+-                 ngb = min(gemm_gblock, ngm-gb+1)
++        npairs = nh(ntb)*(nh(ntb)+1)/2
++        allocate(pair_i(npairs),pair_j(npairs))
++        pair = 0
++        do ih = 1, nh(ntb)
++           do jh = ih, nh(ntb)
++              pair = pair+1
++              pair_i(pair) = ih
++              pair_j(pair) = jh
++           enddo
++        enddo
++        allocate(amat(max(1,9*nat_l),gemm_gblock),bmat(gemm_gblock,nb_count*projector_group))
++        allocate(cmat(max(1,9*nat_l),nb_count*projector_group))
++        allocate(qcache0(ngm,projector_group),qcacheq(ngm,projector_group))
++        do pair0 = 1, npairs, projector_group
++           active = min(projector_group,npairs-pair0+1)
++           do p = 1, active
++              pair = pair0+p-1
++              ih = pair_i(pair)
++              jh = pair_j(pair)
++              call qvan2(ngm,ih,jh,ntb,qmodg,qcache0(:,p),ylmk0)
++              if (lgamma) then
++                 qcacheq(:,p) = qcache0(:,p)
++              else
++                 call qvan2(ngm,ih,jh,ntb,qmod,qcacheq(:,p),ylmkq)
++              endif
++           enddo
++           cmat = (0._dp, 0._dp)
++           do gb = 1, ngm, gemm_gblock
++              ngb = min(gemm_gblock,ngm-gb+1)
+                  !$omp parallel do default(shared) private(na_l,na,nta,row,i,gi,skval)
+                  do na_l = 1, nat_l
+                     na = na_l
+@@ -182,22 +196,29 @@
+                     enddo
+                  enddo
+                  !$omp end parallel do
+-                 !$omp parallel do default(shared) private(ib,nb,i,gi)
+-                 do ib = 1, nb_count
+-                    nb = nb_atoms(ib)
+-                    do i = 1, ngb
+-                       gi = gb+i-1
+-                       bmat(i,ib) = qgmq(gi) * eigts1(mill(1,gi),nb) &
+-                                             * eigts2(mill(2,gi),nb) &
+-                                             * eigts3(mill(3,gi),nb)
++              !$omp parallel do default(shared) private(ib,nb,i,gi,p,col,phase_nb)
++              do ib = 1, nb_count
++                 nb = nb_atoms(ib)
++                 do i = 1, ngb
++                    gi = gb+i-1
++                    phase_nb = eigts1(mill(1,gi),nb)*eigts2(mill(2,gi),nb)*eigts3(mill(3,gi),nb)
++                    do p = 1, active
++                       col = (p-1)*nb_count+ib
++                       bmat(i,col) = qcacheq(gi,p)*phase_nb
+                     enddo
+                  enddo
+-                 !$omp end parallel do
+-                 if (nat_l > 0 .and. nb_count > 0) then
+-                    call zgemm('N','N',9*nat_l,nb_count,ngb,(1._dp,0._dp), &
+-                               amat,size(amat,1),bmat,size(bmat,1),(1._dp,0._dp),cmat,size(cmat,1))
+-                 endif
+               enddo
++              !$omp end parallel do
++              if (nat_l > 0 .and. nb_count > 0) then
++                 call zgemm('N','N',9*nat_l,nb_count*active,ngb,(1._dp,0._dp), &
++                            amat,size(amat,1),bmat,size(bmat,1),(1._dp,0._dp),cmat,size(cmat,1))
++              endif
++           enddo
++           do p = 1, active
++              pair = pair0+p-1
++              ih = pair_i(pair)
++              jh = pair_j(pair)
++              ijh = ijtoh(ih,jh,ntb)
+               do ib = 1, nb_count
+                  nb = nb_atoms(ib)
+                  do na_l = 1, nat_l
+@@ -205,7 +226,7 @@
+                     if (nat_l < nat) na = atomo_l(na_l)
+                     row = 9*(na_l-1)
+                     fact = eigqts(na)*conjg(eigqts(nb))
+-                    z9aux = cmat(row+1:row+9,ib)
++                    z9aux = cmat(row+1:row+9,(p-1)*nb_count+ib)
+                     z9aux(4:9) = conjg(fact)*tpiba2*omega*z9aux(4:9)
+                     int2(ih,jh,1:3,na,nb) = conjg(z9aux(1:3))*fact*fact1
+                     z9aux(1:3) = z9aux(4:6)
+@@ -220,7 +241,7 @@
+               do nb = 1, nat
+                  if (ityp(nb) == ntb) then
+                     do ig = 1, ngm
+-                       aux1(ig) = qgm(ig) * eigts1(mill(1,ig),nb) &
++                       aux1(ig) = qcache0(ig,p) * eigts1(mill(1,ig),nb) &
+                                           * eigts2(mill(2,ig),nb) &
+                                           * eigts3(mill(3,ig),nb)
+                     enddo
+@@ -255,6 +276,7 @@
+               enddo
+            enddo
+         enddo
++        deallocate(qcache0,qcacheq,pair_i,pair_j)
+         deallocate(amat,bmat,cmat,nb_atoms)
+         do ih = 1, nh (ntb)
+            do jh = ih + 1, nh (ntb)
