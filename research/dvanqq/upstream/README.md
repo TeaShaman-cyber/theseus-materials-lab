@@ -29,3 +29,24 @@ restart and end-to-end YAG convergence remain unverified. Pulay changes
 summation order and adds ngm*npe complex scratch; no bitwise-equivalence
 or universal acceleration claim. dvanqq grouping is not a new asymptotic
 matrix multiplication algorithm. No upstream submission or merge yet.
+
+## Current readiness refresh
+
+Official GitLab develop 209587e2908406990d24ba7b706f5ce3988827cd checked
+2026-12-08. All three SHA-256-bound input files unchanged from prior
+official develop; all three independent patches apply cleanly. The
+previous independent build/physical controls at 083f60e are verified
+run 47918968835, not a new-base build. Only incdrhous is being requalified
+in this branch, with separate normal/coverage builds and a native
+binary128 sample oracle on six cases (including near cancellation).
+The production patch is unchanged. Current-build receipts pending.
+
+Upstream issue https://gitlab.com/QEF/q-e/-/work_items/919 is open with
+no notes at readback. This is a proposal, not an accepted MR.
+Prior isolated native speedup is not an isolated YAG total speedup.
+The completed later YAG runs validate a combined stack, not this
+patch alone. Unsupported backend configurations, independent real-workload
+attribution, review and current-revision gates remain explicit.
+The Pulay patch in this directory is the earlier cache-only candidate,
+not the newer factorized implementation; overlap has not yet been
+rebased and qualified against official GitLab develop.

@@ -36,6 +36,12 @@ jobs:
           if [ -d research/dvanqq ]; then python -m ruff check --no-cache research/dvanqq; fi
           python -B -m coverage run --rcfile=QA/coverage.ini -m unittest discover -s tests -v
           python -m coverage report --rcfile=QA/coverage.ini --fail-under=90
+          if [ -f research/dvanqq/incdrhous/test_native_quad.py ]; then
+            python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/ci-fortran-qa.txt
+            for testfile in research/dvanqq/incdrhous/test_native_quad.py research/dvanqq/qa/test_fortran_crap.py research/dvanqq/qa/test_fortran_cli.py; do
+              python -B -m coverage run --append --rcfile=QA/coverage.ini "$testfile"
+            done
+          fi
           python -m coverage json --rcfile=QA/coverage.ini -o "$out/coverage.json"
           python -m coverage xml --rcfile=QA/coverage.ini -o "$out/coverage.xml"
           python tools/research/python_crap.py < "$out/coverage.json" > "$out/crap.json"
@@ -144,4 +150,4 @@ jobs:
             -Dsonar.scm.revision=${{ github.event.pull_request.head.sha || github.sha }}
             -Dsonar.python.coverage.reportPaths=${{ runner.temp }}/sonar-evidence/coverage.xml
             -Dsonar.coverage.exclusions=${{ steps.scope.outputs.exclusions }}
-            -Dsonar.qualitygate.wait=false
+            -Dsonar.qualitygate.wait=true
