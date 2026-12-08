@@ -97,3 +97,19 @@ memory-lifecycle-line branches 101/202 -> 164/328.
 The 126 of 158 extra branch records associated with these source
 lines are evidence of denominator confounding, not proof that all
 these edges are compiler-only. Review the real source complexity.
+
+## Direct dvanqq YAG stage comparison
+
+The diagnostic benchmark uses pristine official QE 209587e for the
+control, and only the independent grouped dvanqq patch for the candidate.
+Both builds contain an identical, source-hash-bound phq_init hook
+after the return from dvanqq, before drho: print the completed stage
+clock and marker, then finalize MPI and stop. No full PH result or
+dielectric convergence is asserted. The existing carbon input checks
+both diagnostic exits before the large workload. The same converged
+YAG SCF scratch is copied to each arm; 4 MPI ranks, OMP/BLAS threads 1,
+identical pseudopotentials and physical input. The original stage has a
+bounded deadline; a timeout or nonzero exit is not accepted. The
+receipt requires one marker, one positive stage timer, exit 0 and no
+remaining observed ranks. Prior uninstrumented full C/Ni/spinor physical
+tests and native FP128 witnesses remain separate correctness evidence.

@@ -66,6 +66,12 @@ cp "$comparison_patch" "$evidence/comparison.patch"
 sha256sum "$comparison_patch" > "$evidence/patch.sha256"
 gfortran --version > "$evidence/compiler.txt"
 dpkg-query -W gfortran libopenblas-dev libfftw3-dev libopenmpi-dev > "$evidence/packages.txt"
+if [[ "${QE_DVANQQ_STAGE_ONLY:-0}" == 1 ]]; then
+  test "$mode" = upstream-dvanqq
+  test "${QE_COVERAGE:-0}" != 1
+  python -B "$repo/research/dvanqq/groups/yag_stage.py" instrument "$src/PHonon/PH/phq_init.f90"
+  git -C "$src" diff --binary > "$evidence/common-stage.patch"
+fi
 coverage_flags=()
 if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
   case "$mode" in
@@ -119,6 +125,12 @@ cmake --build "$build" --parallel 4 --target qe_pw_exe qe_phonon_ph_exe > "$evid
 cp -L "$build/bin/ph.x" "$out/ph-original"
 if [[ "${QE_COVERAGE:-0}" == 1 ]]; then snapshot_coverage original; fi
 git -C "$src" apply "$comparison_patch"
+if [[ "${QE_DVANQQ_STAGE_ONLY:-0}" == 1 ]]; then
+  git -C "$src" diff --binary -- . ':(exclude)PHonon/PH/dvanqq.f90' > "$evidence/candidate-common-stage.patch"
+  cmp "$evidence/common-stage.patch" "$evidence/candidate-common-stage.patch"
+  git -C "$src" diff --name-only > "$evidence/changed-files.txt"
+  test "$(cat "$evidence/changed-files.txt")" = "$(printf 'PHonon/PH/dvanqq.f90\nPHonon/PH/phq_init.f90')"
+fi
 cmake --build "$build" --parallel 4 --target qe_phonon_ph_exe > "$evidence/build-candidate.log" 2>&1 || {
   tail -80 "$evidence/build-candidate.log"; exit 1;
 }
@@ -133,6 +145,11 @@ if [[ "${QE_PH_SPINOR:-0}" == 1 ]]; then
   test "${QE_COVERAGE:-0}" != 1
   pseudopotentials=(Ni.rel-pbe-nd-rrkjus.UPF)
   physical_cases=('ni-spinor Ni.ph.in nix.dyn')
+fi
+if [[ "${QE_DVANQQ_STAGE_ONLY:-0}" == 1 ]]; then
+  test "${QE_PH_SPINOR:-0}" != 1
+  pseudopotentials=(C.pz-rrkjus.UPF)
+  physical_cases=('c c.phG.in Cg.dyn')
 fi
 for pp in "${pseudopotentials[@]}"; do
   curl -fsSL --retry 2 --max-time 60 "https://pseudopotentials.quantum-espresso.org/upf_files/$pp" -o "$physical/pseudo/$pp"
@@ -161,6 +178,15 @@ for spec in "${physical_cases[@]}"; do
   cp "$evidence/$label-original.log" "$a/ph.out"
   (cd "$b"; export ESPRESSO_TMPDIR="$b/scratch"; GCOV_PREFIX="$out/counters-candidate" GCOV_PREFIX_STRIP=0 mpirun -np 2 "$build/bin/ph.x" -in ph.in > "$evidence/$label-candidate.log" 2>&1)
   cp "$evidence/$label-candidate.log" "$b/ph.out"
+  if [[ "${QE_DVANQQ_STAGE_ONLY:-0}" == 1 ]]; then
+    for variant in original candidate; do
+      log="$evidence/$label-$variant.log"
+      test "$(grep -c '^THESEUS_DVANQQ_STAGE_COMPLETE$' "$log")" = 1
+      grep -Eq '^ *dvanqq +:.*WALL *\( *1 calls?\)' "$log"
+    done
+    echo "PASS: diagnostic stage exit on both carbon controls; not full PH convergence" | tee "$evidence/stage-smoke.log"
+    exit 0
+  fi
   cp "$a/$dyn" "$evidence/$label-original.dyn"
   cp "$b/$dyn" "$evidence/$label-candidate.dyn"
   python "$repo/research/dvanqq/compare_physical.py" "$a" "$b" "$dyn" | tee -a "$evidence/physical.log"

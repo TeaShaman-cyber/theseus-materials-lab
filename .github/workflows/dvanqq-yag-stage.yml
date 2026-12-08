@@ -1,0 +1,60 @@
+name: QE dvanqq matched YAG stage attribution
+on:
+  push:
+    branches: ['research/24-dvanqq-yag-stage']
+    paths: ['research/dvanqq/**', '.github/workflows/dvanqq-yag-stage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 290
+    env:
+      QE_DVANQQ_STAGE_ONLY: '1'
+      QE_PH_SECONDS: '6600'
+      QE_PH_GRACE_SECONDS: '300'
+      GFORTRAN_UNBUFFERED_ALL: 'y'
+      QE_TRACE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python -B research/dvanqq/groups/test_yag_stage.py
+      - name: Native dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+      - name: Matched builds and stage smoke
+        run: bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq" upstream-dvanqq
+      - name: Shared YAG SCF
+        run: QE_YAG_PHASE=prepare bash research/dvanqq/yag_stage_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Candidate stage
+        run: |
+          QE_YAG_PHASE=candidate bash research/dvanqq/yag_stage_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+          python -B - "$RUNNER_TEMP/qe-dvanqq/evidence" <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "research/dvanqq/groups")
+          from yag_stage import receipt
+          print(receipt(Path(sys.argv[1]), "candidate"))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dvanqq-stage-candidate-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
+      - name: Original stage
+        run: QE_YAG_PHASE=original bash research/dvanqq/yag_stage_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Verified paired stage receipt
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-dvanqq/evidence"
+          python -B research/dvanqq/groups/yag_stage.py compare "$out" | tee "$out/dvanqq-stage-results.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dvanqq-stage-final-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
