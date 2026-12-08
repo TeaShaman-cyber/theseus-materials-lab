@@ -49,6 +49,21 @@ class ScoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unmatched source procedure"):
             measure([], report, path, source_fn.name)
 
+    def test_internal_procedure_names(self):
+        path = "LR_Modules/response_kernels.f90"
+        name = "prepare_overlap_cache.1"
+        f = SimpleNamespace(
+            name="response_kernels::response_kernels::sternheimer_kernel.prepare_overlap_cache",
+            start_line=326, end_line=357, cyclomatic_complexity=4)
+        g = {"file": path, "functions": [
+            {"name": name, "start_line": 326, "end_line": 357, "execution_count": 2520}],
+            "lines": [{"function_name": name, "branches": [{"count": 1}, {"count": 0}]}]}
+        result = measure([f], {"files": [g]}, path, "prepare_overlap_cache")
+        self.assertEqual(result["crap"], 6)
+        g["functions"].append(dict(g["functions"][0], name="prepare_overlap_cache.2"))
+        with self.assertRaisesRegex(ValueError, "unmatched gcov procedure"):
+            measure([f], {"files": [g]}, path, "prepare_overlap_cache")
+
     def test_partial(self):
         self.assertEqual(score(4, [1, 0]), (0.5, 6.0))
 

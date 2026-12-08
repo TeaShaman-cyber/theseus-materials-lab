@@ -2,6 +2,7 @@
 import gzip
 import hashlib
 import json
+import re
 import sys
 from importlib.metadata import version
 from pathlib import Path
@@ -26,7 +27,7 @@ def source_record(files, relative_path):
 
 def procedure_record(functions, procedure):
     def canonical(name):
-        return name.lower().split("_mod_")[-1].rstrip("_")
+        return re.sub(r"\.\d+$", "", name.lower().split("_mod_")[-1].rstrip("_"))
 
     matches = [x for x in functions if canonical(x["name"]) == procedure.lower()]
     if len(matches) != 1:
@@ -35,7 +36,7 @@ def procedure_record(functions, procedure):
 
 
 def measure(functions, data, relative_path, procedure):
-    funcs = [f for f in functions if f.name.lower().rsplit("::", 1)[-1] == procedure.lower()]
+    funcs = [f for f in functions if f.name.lower().rsplit("::", 1)[-1].rsplit(".", 1)[-1] == procedure.lower()]
     if len(funcs) != 1:
         raise ValueError(f"unmatched source procedure: {[f.name for f in functions]}")
     f = funcs[0]
