@@ -40,6 +40,13 @@ for testfile in "$base"/test_*.py "$base"/*/test_*.py; do
       run_python "$base/qa/clock_mutations.py" "$source_root/LR_Modules"
 
       ;;
+    "$base/qa/test_fortran_cli.py")
+      if [[ "${QE_PREFLIGHT_COVERAGE:-0}" == 1 ]]; then
+        run_python "$testfile"
+      else
+        echo 'CLI receipt test runs in dependency-pinned Research QA'
+      fi
+      ;;
     *) run_python "$testfile" ;;
   esac
 done

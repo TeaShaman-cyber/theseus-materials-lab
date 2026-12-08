@@ -38,7 +38,14 @@ jobs:
           python -m coverage report --rcfile=QA/coverage.ini --fail-under=90
           # Preserve the baseline gate before extending measured scope.
           if [ -f research/dvanqq/qa/preflight.sh ]; then
+            python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/ci-fortran-qa.txt
             QE_PREFLIGHT_COVERAGE=1 bash research/dvanqq/qa/preflight.sh
+          fi
+          if [ -f tools/ci/property-test ]; then
+            python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/ci-property.txt
+            python -m ruff check --no-cache tests/property
+            PYTHONPATH="$PWD/research/dvanqq:$PWD/research/dvanqq/qa:$PWD/research/dvanqq/pulay" \
+              python -B -m coverage run --append --rcfile=QA/coverage.ini -m unittest discover -s tests/property -v
           fi
           python -m coverage report --rcfile=QA/coverage.ini
 
