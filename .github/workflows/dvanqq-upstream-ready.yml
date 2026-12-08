@@ -1,0 +1,47 @@
+name: QE dvanqq direct upstream native comparison
+on:
+  push:
+    branches: ['research/24-dvanqq-upstream-ready']
+    paths: ['research/dvanqq/groups/**', 'research/dvanqq/upstream/**', '.github/workflows/dvanqq-upstream-ready.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev
+          out="$RUNNER_TEMP/direct"
+          mkdir -p "$out/PHonon/PH"
+          git rev-parse HEAD > "$out/revision.txt"
+          rev=$(cat research/dvanqq/upstream/revision.txt)
+          printf '%s\n' "$rev" > "$out/qe-revision.txt"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 60 "https://gitlab.com/QEF/q-e/-/raw/$rev/PHonon/PH/dvanqq.f90" > "$out/PHonon/PH/dvanqq.f90"
+          grep ' PHonon/PH/dvanqq.f90$' research/dvanqq/upstream/source.sha256 > "$out/checksums"
+          (cd "$out"; sha256sum -c checksums)
+          cp "$out/PHonon/PH/dvanqq.f90" "$out/original.f90"
+          git -C "$out" apply --check "$PWD/research/dvanqq/upstream/dvanqq.patch"
+          git -C "$out" apply "$PWD/research/dvanqq/upstream/dvanqq.patch"
+          python -B research/dvanqq/groups/test_upstream_native.py
+          python -B research/dvanqq/groups/upstream_native.py "$out/original.f90" "$out/PHonon/PH/dvanqq.f90" > "$out/harness.f90"
+          gfortran --version > "$out/compiler.txt"
+          dpkg-query -W gfortran libopenblas-dev > "$out/packages.txt"
+          gfortran -O2 -g -fcheck=bounds -fopenmp -ffree-line-length-none "$out/harness.f90" -lopenblas -o "$out/harness"
+          for threads in 1 2; do
+            OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS="$threads" "$out/harness" | tee "$out/omp-$threads.log"
+            test "$(grep -c '^case=' "$out/omp-$threads.log")" = 9
+            grep -q 'ALL NATIVE CONTRACTION CASES PASS' "$out/omp-$threads.log"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dvanqq-direct-${{ github.run_id }}
+          path: ${{ runner.temp }}/direct/
+          retention-days: 7
