@@ -137,7 +137,7 @@ program bench
 use fixture
 implicit none
 integer::c,i,j,k,l,p,rep,nt,offset,ntypes,nh(3),pairs,which
-real(dp)::timing(4),start,err,errpaw,density
+real(dp)::timing(5),start,err,errpaw,density
 complex(dp),allocatable::ref(:,:,:),pawref(:,:,:,:)
 complex(dp),parameter::sentinel=cmplx(11._dp,13._dp,dp)
 do c=1,7
@@ -215,7 +215,7 @@ do c=1,7
   enddo
   timing=huge(1._dp)
   do rep=1,2
-    do which=1,4
+    do which=1,5
       becsumort=sentinel
       start=omp_get_wtime()
       select case(which)
@@ -227,6 +227,8 @@ do c=1,7
         call sparse()
       case(4)
         call cached()
+      case(5)
+        call fused()
       end select
       timing(which)=min(timing(which),omp_get_wtime()-start)
       if(which==1) then
@@ -241,9 +243,9 @@ do c=1,7
       endif
     enddo
   enddo
-  write(*,'(A,I0,A,I0,A,I0,A,F5.2,A,L1,A,4(F12.6,1X),A,3(F9.3,1X),A,ES12.4)') &
+  write(*,'(A,I0,A,I0,A,I0,A,F5.2,A,L1,A,5(F12.6,1X),A,4(F9.3,1X),A,ES12.4)') &
     'case=',c,' nat=',nat,' ngm=',ngm,' density=',density,' PAW=',okpaw,' seconds=',timing, &
-    ' ratios=',timing(1)/timing(2:4),' err=',err
+    ' ratios=',timing(1)/timing(2:5),' err=',err
   deallocate(ityp,ijh_map,mill,qpg,u,qgm_all,eigts1,eigts2,eigts3,eigqts,dbecsum,alphasum,becsum,becsumort,aux,ref,pawref)
 enddo
 print *, 'ALL PULAY CASES PASS'
@@ -263,6 +265,7 @@ def main():
         common = COMMON.replace("fact=cmplx", DECL + "\nfact=cmplx")
         print(f"subroutine {name}()" + common + SETUP + "\ncontains\n" + PREP + body + TAIL + "\nend subroutine")
     print(Path(__file__).with_name("cached.inc").read_text(), end="")
+    print(Path(__file__).with_name("fused.inc").read_text(), end="")
     print(DRIVER)
 
 

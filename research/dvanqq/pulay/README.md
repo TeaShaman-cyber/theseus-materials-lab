@@ -52,3 +52,22 @@ For the atom-major experiment, cache the phase and active alpha(G,ipert) once pe
 |7|80|8193|1|2.484699|1.066599|4.643585|1.591100|1.562|7.0920e-15|
 
 Dense wins at full density; hybrid did not beat original on these cases. No universal crossover or YAG mask density claim. Select atom-cache for first physical validation: simpler and favorable in both measured regimes. Extra complex storage vs original alpha/sk arrays: ngm*npe*16 bytes, e.g. ~6.0 MiB at 49204 G and npe=8, plus logical mask. Real npe can be larger. No additional persistent data. Generated atom-cache.patch preserves existing upstream compute_auxiliary clock call (not a speed claim from stubbed clocks). It is not yet a full QE build result. Physical comparison mode pulay compares v2+incdrhous with same plus atom-cache, using existing controls. No upstream submission.
+
+## Active update fusion (experimental branch)
+
+Real matched YAG still spends 943.361 seconds in the cached Pulay
+contraction, out of 1011.613 seconds for 30 Pulay batches. The cached
+kernel currently updates aux once for the displacement contribution and
+again through ZAXPY for zsum. For active displacements, use distributivity
+to replace a += b*c*s; a += z*s by a += (z+b*c)*s. This removes one
+complex multiplication and a separate read/write traversal of aux per
+active lane. Inactive lanes keep the original ZAXPY; PAW zsum, displacement
+threshold, phase, qgm and FFT remain unchanged. The change is exact over
+complex arithmetic, not bitwise in FP64. Repo Search context
+anthropic-eth::lean:ClauseBound.ParityChecks.Approx.compute
+(commit 16a5ce41304fcdaea4e0be7c132e1c361dc26da5, Approx.lean:97-111)
+reuses mul_add and finite sum distributivity; structural precedent,
+not proof of floating point accuracy. Existing native 7-case fixture now
+compares original, dense, hybrid, cached and fused against the exact
+upstream loop and complete PAW state, same threshold. Performance of
+fused vs cached must be established before choosing a QE patch.

@@ -1,0 +1,36 @@
+name: QE Pulay active update fusion
+on:
+  push:
+    branches: ['research/24-pulay-fusion']
+    paths: ['research/dvanqq/pulay/**', 'research/dvanqq/full_regression.sh', '.github/workflows/pulay-fusion.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev
+          out="$RUNNER_TEMP/pulay-native"
+          mkdir -p "$out"
+          gfortran --version > "$out/compiler.txt"
+          dpkg-query -W gfortran libopenblas-dev > "$out/packages.txt"
+          git rev-parse HEAD > "$out/revision.txt"
+          curl -fsSL --max-time 30 https://raw.githubusercontent.com/QEF/q-e/61569eb480231b649c47f631df9c5c83537df461/PHonon/PH/addusddens_pulay.f90 > "$out/upstream.f90"
+          python3 research/dvanqq/pulay/native_compare.py "$out/upstream.f90" > "$out/harness.f90"
+          cd "$out"
+          gfortran -O2 -g -fcheck=bounds -fopenmp -ffree-line-length-none harness.f90 -lopenblas -o harness
+          OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./harness | tee native.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pulay-native-${{ github.run_id }}
+          path: ${{ runner.temp }}/pulay-native/
+          retention-days: 7
+
