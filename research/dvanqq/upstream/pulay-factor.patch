@@ -1,0 +1,173 @@
+--- a/PHonon/PH/addusddens_pulay.f90
++++ b/PHonon/PH/addusddens_pulay.f90
+@@ -80,15 +80,17 @@
+   ! the values of q+G
+   ! the spherical harmonics
+ 
+-  complex(DP) :: fact, zsum, bb, alpha, u1, u2, u3, fact_alpha_bb
++  complex(DP) :: fact, zsum, u1, u2, u3
+   ! auxiliary variables
+-  complex(DP), allocatable ::  sk (:), qgm(:), aux (:,:,:)
++  complex(DP), allocatable :: qgm(:), aux (:,:,:)
+   ! the structure factor
+   ! q_lm(G)
+   ! auxiliary variable for drho(G)
+   
+   ! Arrays to store pre-computed mode-independent quantities  
+-  complex(DP), allocatable :: alpha_array(:)
++  complex(DP), allocatable :: coeff(:,:),result(:,:),phase(:),alpha(:,:)
++  integer :: j,first,last,np,lane,nlane,ncol
++  logical, allocatable :: active(:)
+   ! pre-computed alpha values for vectorization  
+   complex(DP), allocatable :: qgm_all(:,:)
+   integer, allocatable :: ijh_map(:,:)
+@@ -117,10 +119,8 @@
+   !
+   ! Allocate arrays for pre-computed quantities
+   allocate (aux(  ngm , nspin_mag , npe))
+-  allocate (alpha_array(ngm))
+   allocate (qgm_all(ngm, n_entries))
+   allocate (ijh_map(2, n_entries))  ! stores (nt, ijh)
+-  allocate (sk (  ngm))
+   allocate (ylmk0(ngm , lmaxq * lmaxq))
+   allocate (qgm(  ngm))
+   allocate (qmod( ngm))
+@@ -161,68 +161,66 @@
+   fact = cmplx (0.d0, - tpiba, kind=DP)
+   aux(:,:,:) = (0.d0, 0.d0)
+   !
+-  ! Use pre-computed qgm and compute structure factors on-the-fly
+-  !
+-  do ientry = 1, n_entries
+-     nt = ijh_map(1, ientry)
+-     ijh = ijh_map(2, ientry)
+-     !
+-     ! Loop over all atoms of this type
+-     do na = 1, nat
+-        if (ityp(na) .eq. nt) then
+-           mu = 3 * (na - 1)
+-           !
+-           ! Calculate structure factor for this (ientry, na) combination
+-           do ig = 1, ngm
+-              sk(ig) = eigts1 (mill(1,ig), na) * &
+-                       eigts2 (mill(2,ig), na) * &
+-                       eigts3 (mill(3,ig), na) * &
+-                       eigqts (na) * qgm_all(ig, ientry)
+-           enddo
+-           !
+-           ! Process perturbations - preliminary sums approach
+-           !
+-           do ipert = 1, npe
+-              mode = mode0 + ipert
+-              u1 = u (mu + 1, mode)
+-              u2 = u (mu + 2, mode)
+-              u3 = u (mu + 3, mode)
+-              
+-              ! Check if displacement is significant for u-dependent terms
+-              if (abs(u1) + abs(u2) + abs(u3) >= 1.0E-12_DP) then
+-                 ! Pre-compute alpha array only if displacement is significant
+-                 alpha_array(1:ngm) = qpg(1,1:ngm)*u1 + qpg(2,1:ngm)*u2 + qpg(3,1:ngm)*u3
+-              endif
+-              
+-              do is = 1, nspin_mag
+-                 zsum = dbecsum (ijh, na, is, ipert)
+-                 !
+-                 bb = becsum (ijh, na, is)
+-                 
+-                 ! Add u-dependent terms only if displacement is significant
+-                 if (abs(u1) + abs(u2) + abs(u3) >= 1.0E-12_DP) then
+-                    zsum = zsum + &
+-                         ( alphasum (ijh, 1, na, is) * u1 &
+-                         + alphasum (ijh, 2, na, is) * u2 &
+-                         + alphasum (ijh, 3, na, is) * u3)
+-                 endif
+-                 !
+-                 call start_clock('compute_auxiliary')
+-                 ! Vectorized update of aux array - only if displacement is significant
+-                 if (abs(u1) + abs(u2) + abs(u3) >= 1.0E-12_DP) then
+-                    fact_alpha_bb = fact * bb
+-                    do ig = 1, ngm
+-                       aux(ig,is,ipert) = aux(ig,is,ipert) + fact_alpha_bb * alpha_array(ig) * sk(ig)
+-                    enddo
+-                 endif
+-                 call zaxpy (ngm, zsum, sk, 1, aux(1,is,ipert), 1)
+-                 IF (okpaw) becsumort(ijh,na,is,mode) = zsum
+-              enddo
+-           enddo
+-        endif
+-     enddo
+-  enddo
+-  !
++  ! Factor the common phase outside the atom-local projector sum.
++  call start_clock('compute_auxiliary')
++nlane=npe*nspin_mag
++allocate(coeff(n_entries,nlane+nspin_mag),result(ngm,nlane+nspin_mag))
++allocate(phase(ngm),alpha(ngm,npe),active(npe))
++do na=1,nat
++  nt=ityp(na);mu=3*(na-1)
++  first=0;last=0
++  do j=1,n_entries
++    if(ijh_map(1,j)/=nt) cycle
++    if(first==0) first=j
++    last=j
++  enddo
++  if(first==0) cycle
++  np=last-first+1
++  if(any(ijh_map(1,first:last)/=nt)) &
++    call errore('addusddens_pulay','noncontiguous species projectors',1)
++  do ig=1,ngm
++    phase(ig)=eigts1(mill(1,ig),na)*eigts2(mill(2,ig),na)*eigts3(mill(3,ig),na)*eigqts(na)
++  enddo
++  do ipert=1,npe
++    mode=mode0+ipert
++    u1=u(mu+1,mode);u2=u(mu+2,mode);u3=u(mu+3,mode)
++    active(ipert)=abs(u1)+abs(u2)+abs(u3)>=1.e-12_dp
++    if(active(ipert)) alpha(:,ipert)=qpg(1,:)*u1+qpg(2,:)*u2+qpg(3,:)*u3
++    do is=1,nspin_mag
++      lane=(ipert-1)*nspin_mag+is
++      do j=1,np
++        ig=ijh_map(2,first+j-1)
++        zsum=dbecsum(ig,na,is,ipert)
++        if(active(ipert)) zsum=zsum+(alphasum(ig,1,na,is)*u1+alphasum(ig,2,na,is)*u2+alphasum(ig,3,na,is)*u3)
++        coeff(j,lane)=zsum
++        if(okpaw) becsumort(ig,na,is,mode)=zsum
++      enddo
++    enddo
++  enddo
++  ncol=nlane
++  if(any(active)) then
++    ncol=nlane+nspin_mag
++    do is=1,nspin_mag
++      do j=1,np
++        coeff(j,nlane+is)=fact*becsum(ijh_map(2,first+j-1),na,is)
++      enddo
++    enddo
++  endif
++  if(ngm>0.and.ncol>0) &
++    call zgemm('N','N',ngm,ncol,np,(1._dp,0._dp),qgm_all(1,first),ngm,coeff,n_entries,(0._dp,0._dp),result,ngm)
++  do ipert=1,npe
++    do is=1,nspin_mag
++      lane=(ipert-1)*nspin_mag+is
++      if(active(ipert)) then
++        aux(:,is,ipert)=aux(:,is,ipert)+phase*(result(:,lane)+alpha(:,ipert)*result(:,nlane+is))
++      else
++        aux(:,is,ipert)=aux(:,is,ipert)+phase*result(:,lane)
++      endif
++    enddo
++  enddo
++enddo
++  deallocate(coeff,result,phase,alpha,active)
++  call stop_clock('compute_auxiliary')
+   !     convert aux to real space
+   !
+   do ipert = 1, npe
+@@ -239,9 +237,7 @@
+   deallocate (qmod)
+   deallocate (qgm)
+   deallocate (ylmk0)
+-  deallocate (sk)
+   deallocate (aux)
+-  deallocate (alpha_array)
+   deallocate (qgm_all)
+   deallocate (ijh_map)
+   !

@@ -50,3 +50,17 @@ attribution, review and current-revision gates remain explicit.
 The Pulay patch in this directory is the earlier cache-only candidate,
 not the newer factorized implementation; overlap has not yet been
 rebased and qualified against official GitLab develop.
+
+## Parallel qualification: Pulay factor and Sternheimer
+
+Both patches target pristine official QE 209587e independently. Pulay
+uses the validated factorized kernel instead of the earlier cache-only
+patch; preserves explicit omega import and qvan2 ABI. Sternheimer
+retains upstream real-space okvan correction and constrained-DFPT
+code; explicitly disables cache reuse for cDFPT. Guard fixture extends
+22 to 23 cases per CPU/GPU-macro configuration. Actual GPU computations
+and constrained-DFPT physical regressions are not asserted.
+Source hashes and exact regeneration are checked before compilation.
+Separate normal and instrumented physical jobs run for both candidates
+with fail-fast disabled, no shared mutable solver data. Coverage is
+procedure-specific, not whole Fortran. No large runs are duplicated.
