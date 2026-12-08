@@ -162,3 +162,14 @@
  END SUBROUTINE sternheimer_kernel
  !------------------------------------------------------------------------------
  !
+--- a/PHonon/PH/print_clock_ph.f90
++++ b/PHonon/PH/print_clock_ph.f90
+@@ -221,6 +221,8 @@
+   call print_clock ('ch_psi_all_k')
+   call print_clock ('ch_psi_all_gamma')
+   call print_clock ('ch_psi_calbec')
++  call print_clock ('ovlp_setup')
++  call print_clock ('ovlp_apply')
+   call print_clock ('h_psi_bgrp')
+   call print_clock ('h_psi')
+   call print_clock ('h_psi:pot')

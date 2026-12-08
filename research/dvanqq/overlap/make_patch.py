@@ -7,6 +7,7 @@ from pathlib import Path
 HASHES = {
     "ch_psi_all": "a536bb1e24ed7aae7e705305587ab90981a434ba60479bdeb764f93d27f4a002",
     "response_kernels": "8c659863102e3bc0c3b635127ca21880fdce48f6c8fd1e79f897f4d7bf02a941",
+    "print_clock_ph": "292725a5fc528eb4e2fc5d111866cef7e3ba48826f6bbbc3cd5ef3ea427392e1",
 }
 
 
@@ -139,13 +140,19 @@ def response_transform(s):
 def transform(name, s):
     if hashlib.sha256(s.encode()).hexdigest() != HASHES[name]:
         raise ValueError(f"unexpected source hash: {name}")
+    if name == "print_clock_ph":
+        return once(s, "  call print_clock ('ch_psi_calbec')",
+                    "  call print_clock ('ch_psi_calbec')\n"
+                    "  call print_clock ('ovlp_setup')\n"
+                    "  call print_clock ('ovlp_apply')")
     return ch_transform(s) if name == "ch_psi_all" else response_transform(s)
 
 
 if __name__ == "__main__":
     root = Path(sys.argv[1])
     for name in HASHES:
-        path = f"LR_Modules/{name}.f90"
+        directory = "PHonon/PH" if name == "print_clock_ph" else "LR_Modules"
+        path = f"{directory}/{name}.f90"
         old = (root / path).read_text()
         print("".join(difflib.unified_diff(
             old.splitlines(keepends=True), transform(name, old).splitlines(keepends=True),

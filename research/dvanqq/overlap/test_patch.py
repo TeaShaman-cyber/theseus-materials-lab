@@ -9,6 +9,13 @@ ROOT = None
 
 
 class Transfer(unittest.TestCase):
+    def test_clock_reporting(self):
+        if ROOT is None:
+            self.skipTest("requires pinned QE files")
+        report = transform("print_clock_ph", (ROOT.parent / "PHonon/PH/print_clock_ph.f90").read_text())
+        for clock in ("ovlp_setup", "ovlp_apply"):
+            self.assertEqual(report.count("call print_clock ('"+clock+"')"), 1)
+
     def test_hash_rejection(self):
         with self.assertRaises(ValueError):
             transform("ch_psi_all", "wrong")
