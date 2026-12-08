@@ -71,3 +71,57 @@ not proof of floating point accuracy. Existing native 7-case fixture now
 compares original, dense, hybrid, cached and fused against the exact
 upstream loop and complete PAW state, same threshold. Performance of
 fused vs cached must be established before choosing a QE patch.
+
+## Atom-local factored contraction and independent precision witness
+
+Donor: Semantic Evidence PR #20, merged 57662f543b16, specifically
+memory_prefix.py: parent identity + sufficient observations, invocation-local
+cache, finite-domain lifetime and bounded retained state. PR #21 at
+ba65a63b7e6e uses width-qualified operations and explicit unknown state.
+Transfer the design principle, not the Python replay implementation.
+
+For a fixed atom a, spin s and perturbation p:
+  A(G,s,p) += phase_a(G) * [ (Q_type Z_a)(G,s,p)
+                         + alpha_a(G,p) * (Q_type B_a)(G,s) ].
+Here Z is the original dbecsum + active alphasum*u (also exactly the
+PAW coefficient assignment), B is fact*becsum, alpha is qpg dot u.
+Inactive lanes omit the second term. Q columns are already contiguous
+within the species by source construction. No packed phase*Q matrix.
+One GEMM per atom, additional nspin columns only when an active lane exists.
+B is independent of p. Further possible reuse across drho batches must
+first establish lifetime of q, G grid, projector tables, geometry, and
+becsum; no persistent cache added in this experiment.
+
+FP64 research references:
+- Jeannerod/Rump, Improved Error Bounds for Inner Products in Floating-Point
+  Arithmetic, DOI 10.1137/120894488 (real inner products, assumptions).
+- Brent/Percival/Zimmermann and the FMA extension, DOI 10.1090/mcom/3123:
+  complex multiply error analysis; no underflow/overflow assumed.
+- Ogita/Rump/Oishi, Accurate Sum and Dot Product, DOI 10.1137/030601818.
+- Higham, Stability of a Method for Multiplying Complex Matrices with Three
+  Real Matrix Multiplications, DOI 10.1137/0613043.
+- Higham/Mary, Numerical Stability of Algorithms at Extreme Scale and Low
+  Precisions, https://eprints.maths.manchester.ac.uk/2833/.
+For classical real inner products with nearest rounding and no underflow
+or overflow, |fl(x^T y)-x^T y| <= n*u*|x|^T|y|. Splitting each complex
+output into two ordinary real sums of 2n terms gives the corresponding
+conditional component bounds for that evaluation, not a certificate
+of arbitrary vendor ZGEMM, MPI reductions, or the whole DFPT process.
+
+New actual Fortran fixture compares six algorithms and eight cases,
+including exact cancellation by paired identical Q columns with opposite
+dbecsum and zero unpaired terms. The independent binary128 witness
+samples first/middle/last G, all spin and perturbation lanes, evaluates
+unfactored expression from identical FP64 input values and checks
+absolute error divided by sum of uncancelled contribution magnitudes
+(scale=0 requires exact zero); empirical 1e-12 threshold, not a theorem.
+Full FP64 differential and PAW state checks remain. No claims of bitwise
+equality, full-system error bound, or demonstrated performance yet.
+Repo Search query "roundoff floating point error bound" covered 55 corpora,
+0 unavailable, returned weak candidates, no applicable FP theorem identified.
+Native compilation delegated to Actions because gfortran absent on exe.dev.
+
+Preceding fused benchmark run 48038327590 all 7 PASS: cached -> fused
+large sparse 0.280331 -> 0.272961 s (1.027x), dense 1.589130 -> 1.280663 s
+(1.241x); max normalized differential 8.0864e-15. Dense all-term GEMM
+still faster in dense fixture. No general winner assumed.

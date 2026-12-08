@@ -137,10 +137,10 @@ program bench
 use fixture
 implicit none
 integer::c,i,j,k,l,p,rep,nt,offset,ntypes,nh(3),pairs,which
-real(dp)::timing(5),start,err,errpaw,density
+real(dp)::timing(6),start,err,errpaw,density
 complex(dp),allocatable::ref(:,:,:),pawref(:,:,:,:)
 complex(dp),parameter::sentinel=cmplx(11._dp,13._dp,dp)
-do c=1,7
+do c=1,8
   nat=5;ngm=257;nh=[3,2,1];npe=3;nspin_mag=2;density=0.25_dp
   if(c>=3) then
     nat=80;ngm=2049;nh=[18,18,8];npe=8;nspin_mag=1;density=0.02_dp
@@ -150,7 +150,7 @@ do c=1,7
   if(c==6) then
     ngm=8193;density=0.02_dp
   endif
-  if(c==7) then
+  if(c>=7) then
     ngm=8193;density=1._dp
   endif
   if(c==2) density=0._dp
@@ -213,9 +213,25 @@ do c=1,7
       enddo
     enddo
   enddo
+  if(c==8) then
+    ! Cancellation stress: opposite-sign adjacent projector pairs.
+    ! Identical Q columns; opposite dbecsum. Displacement term zero.
+    u=0
+    do j=2,n_entries
+      if (ijh_map(1,j)==ijh_map(1,j-1).and.mod(ijh_map(2,j),2)==0) then
+        qgm_all(:,j)=qgm_all(:,j-1)
+        dbecsum(ijh_map(2,j),:,:,:)= -dbecsum(ijh_map(2,j)-1,:,:,:)
+      endif
+    enddo
+    do j=1,nat
+      nt=ityp(j)
+      offset=nh(nt)*(nh(nt)+1)/2
+      if(mod(offset,2)==1) dbecsum(offset,j,:,:)=0
+    enddo
+  endif
   timing=huge(1._dp)
   do rep=1,2
-    do which=1,5
+    do which=1,6
       becsumort=sentinel
       start=omp_get_wtime()
       select case(which)
@@ -229,8 +245,11 @@ do c=1,7
         call cached()
       case(5)
         call fused()
+      case(6)
+        call factored()
       end select
       timing(which)=min(timing(which),omp_get_wtime()-start)
+      if(rep==1) call certify(c,which)
       if(which==1) then
         ref=aux;pawref=becsumort
       else
@@ -243,9 +262,9 @@ do c=1,7
       endif
     enddo
   enddo
-  write(*,'(A,I0,A,I0,A,I0,A,F5.2,A,L1,A,5(F12.6,1X),A,4(F9.3,1X),A,ES12.4)') &
+  write(*,'(A,I0,A,I0,A,I0,A,F5.2,A,L1,A,6(F12.6,1X),A,5(F9.3,1X),A,ES12.4)') &
     'case=',c,' nat=',nat,' ngm=',ngm,' density=',density,' PAW=',okpaw,' seconds=',timing, &
-    ' ratios=',timing(1)/timing(2:5),' err=',err
+    ' ratios=',timing(1)/timing(2:6),' err=',err
   deallocate(ityp,ijh_map,mill,qpg,u,qgm_all,eigts1,eigts2,eigts3,eigqts,dbecsum,alphasum,becsum,becsumort,aux,ref,pawref)
 enddo
 print *, 'ALL PULAY CASES PASS'
@@ -266,6 +285,8 @@ def main():
         print(f"subroutine {name}()" + common + SETUP + "\ncontains\n" + PREP + body + TAIL + "\nend subroutine")
     print(Path(__file__).with_name("cached.inc").read_text(), end="")
     print(Path(__file__).with_name("fused.inc").read_text(), end="")
+    print(Path(__file__).with_name("factored.inc").read_text(), end="")
+    print(Path(__file__).with_name("oracle.inc").read_text(), end="")
     print(DRIVER)
 
 
