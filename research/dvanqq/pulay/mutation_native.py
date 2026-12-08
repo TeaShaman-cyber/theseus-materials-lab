@@ -1,4 +1,5 @@
 """Targeted mutations of the native factored kernel, not the oracle."""
+import math
 import os
 import re
 import subprocess
@@ -26,6 +27,17 @@ def mutate(text, name):
     return text[:start] + replace_once(text[start:end], old, new) + text[end:]
 
 
+def oracle_rejects(name, returncode, log):
+    rc = MUTATIONS[name][2]
+    if returncode != rc:
+        return False
+    if rc == 6:
+        values = re.findall(r"FP128 case=\d+ variant=6 scaled_error=\s*(\S+)", log)
+        errors = [float(x.replace("D", "E")) for x in values]
+        return any(math.isfinite(x) and x > 1e-12 for x in errors)
+    return bool(re.search(r"(?m)^\s*FAIL\s+\d+\s+6\s+", log))
+
+
 def main():
     source, output = map(Path, sys.argv[1:3])
     output.mkdir(parents=True, exist_ok=True)
@@ -47,13 +59,7 @@ def main():
             if result.returncode or "ALL PULAY CASES PASS" not in log:
                 raise RuntimeError("baseline did not pass")
             continue
-        rc = MUTATIONS[name][2]
-        if rc == 6:
-            values = re.findall(r"FP128 case=\d+ variant=6 scaled_error=\s*(\S+)", log)
-            killed = any(float(x.replace("D", "E")) > 1e-12 for x in values)
-        else:
-            killed = bool(re.search(r"(?m)^\s*FAIL\s+\d+\s+6\s+", log))
-        if result.returncode != rc or not killed:
+        if not oracle_rejects(name, result.returncode, log):
             raise RuntimeError(f"not rejected by intended oracle: {name}, rc={result.returncode}")
         print(f"KILLED {name}: native numerical oracle")
     print("PULAY MUTATION PASS 3/3 (targeted scope)")

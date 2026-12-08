@@ -36,8 +36,8 @@ for testfile in "$base"/test_*.py "$base"/*/test_*.py; do
       run_python "$base/overlap/make_patch.py" "$source_root" > "$tmp/overlap.patch"
       cmp "$tmp/overlap.patch" "$base/overlap/reuse-orthogonalized.patch"
       git -C "$source_root" apply --check "$PWD/$base/overlap/reuse-orthogonalized.patch"
-      # Mutants run outside coverage, and must fail the named oracle.
-      python -B "$base/qa/clock_mutations.py" "$source_root/LR_Modules"
+      # Measure the runner, not its isolated mutant subprocesses.
+      run_python "$base/qa/clock_mutations.py" "$source_root/LR_Modules"
 
       ;;
     *) run_python "$testfile" ;;
