@@ -1,0 +1,24 @@
+{
+  "c": {
+    "samples": 36,
+    "fixed_strict": 36,
+    "dynamic_strict": 0,
+    "max_fixed_original": 0.9417305859927413,
+    "min_fixed_original": 0.5491703956593251,
+    "max_observed_dynamic": 0.3580106557639238,
+    "root_target_count": 0,
+    "selected_operations": 0,
+    "full_operations": 2304
+  },
+  "nipaw": {
+    "samples": 18,
+    "fixed_strict": 18,
+    "dynamic_strict": 0,
+    "max_fixed_original": 0.8752756032603115,
+    "min_fixed_original": 0.5474870961721441,
+    "max_observed_dynamic": 0.0,
+    "root_target_count": 0,
+    "selected_operations": 0,
+    "full_operations": 1152
+  }
+}

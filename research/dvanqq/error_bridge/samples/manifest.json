@@ -1,0 +1,19 @@
+{
+  "run": 48154220551,
+  "head": "a50b1da0c91d71d665b6332d468a9a77973e5ba6",
+  "source_sha256": "4ac2b43e833390e55e2ba6752f736e66ef2e233cfd4d66ecf53d1074b050bedb",
+  "donor_comment": 7530310544,
+  "donor_source_sha256": "881d00708131879c57927a8da4277209449e4eaedebeb1b8a2641749d3fb1bc3",
+  "logs": {
+    "c": {
+      "samples": 36,
+      "sha256": "f2007c4c80eae9d1ddf77f6837156ed08420e36cb748d5779607251015438cc5",
+      "original_candidate_sample_lists_equal": true
+    },
+    "nipaw": {
+      "samples": 18,
+      "sha256": "137ac0735fade1d0eb974cbef3da7fc419ebbc0fdf2e7fa99abe0f5f3ff92964",
+      "original_candidate_sample_lists_equal": true
+    }
+  }
+}
