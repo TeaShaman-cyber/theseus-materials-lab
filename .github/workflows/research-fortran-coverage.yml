@@ -1,8 +1,8 @@
 name: QE research Fortran coverage and CRAP
 on:
   push:
-    branches: ['research/24-qa-preflight']
-    paths: ['research/dvanqq/qa/**', 'research/dvanqq/full_regression.sh', '.github/workflows/research-fortran-coverage.yml']
+    branches: ['research/24-qa-preflight', 'research/24-overlap-refactor']
+    paths: ['research/dvanqq/qa/**', 'research/dvanqq/overlap/**', 'research/dvanqq/full_regression.sh', '.github/workflows/research-fortran-coverage.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [factor, overlap]
+        mode: ${{ fromJSON(github.ref_name == 'research/24-overlap-refactor' && '["overlap"]' || '["factor","overlap"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -26,6 +26,9 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/qa-venv"
           source "$RUNNER_TEMP/qa-venv/bin/activate"
           pip install --no-cache-dir 'lizard==1.24.3'
+          if [ -f research/dvanqq/overlap/cache_fixture.sh ]; then
+            bash research/dvanqq/overlap/cache_fixture.sh
+          fi
           QE_COVERAGE=1 bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq" "${{ matrix.mode }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

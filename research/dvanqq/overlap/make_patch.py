@@ -86,36 +86,12 @@ def response_transform(s):
    USE klist,                 ONLY : lgauss, ltetra
    USE io_global,             ONLY : ionode""")
     first = once(first, "   EXTERNAL ch_psi_all, cg_psi", """   COMPLEX(DP), ALLOCATABLE :: basis_w(:,:), basis_b(:,:)
-   INTEGER :: cache_k, cache_enabled
+   INTEGER :: cache_enabled
    EXTERNAL ch_psi_all, cg_psi""")
     first = once(first, "         CALL orthogonalize(dvpsi, evq, ikmk, ikmkmq, dpsi, npwq, .FALSE.)", """         CALL orthogonalize(dvpsi, evq, ikmk, ikmkmq, dpsi, npwq, .FALSE.)
-         ! At this exact boundary, for a collinear insulating Gamma-q
-         ! calculation (not gamma-only storage), dpsi contains S*evq
-         ! and becp contains V^H*evq. Both are about to be overwritten.
-         cache_enabled=0
-         cache_k=nbnd_occ(ikq)
-#if !defined(_OPENACC) && !defined(__CUDA)
-         IF (lgamma .AND. .NOT.gamma_only .AND. .NOT.noncolin .AND. npol==1 .AND. &
-             .NOT.real_space .AND. .NOT.lda_plus_u .AND. .NOT.exx_is_active() .AND. &
-             .NOT.time_reversed .AND. .NOT.lgauss .AND. .NOT.ltetra .AND. okvan .AND. &
-             nkb>0 .AND. alpha_pv/=0.d0 .AND. cache_k>0 .AND. &
-             cache_k==nbnd_occ(ikk) .AND. mp_size(inter_bgrp_comm)==1) THEN
-            IF (ALLOCATED(becp%k)) THEN
-               IF (SIZE(becp%k,1)==nkb .AND. SIZE(becp%k,2)>=cache_k .AND. &
-                   16_8*(INT(npwx,8)+INT(nkb,8))*cache_k<=134217728_8) cache_enabled=1
-            ENDIF
-         ENDIF
-         ! The branch must be collective even if local leading dimensions differ.
-         CALL mp_min(cache_enabled,intra_bgrp_comm)
-         IF (cache_enabled==1) THEN
-            CALL start_clock('ovlp_setup')
-            ALLOCATE(basis_w(npwx,cache_k),basis_b(nkb,cache_k))
-            basis_w = dpsi(:,1:cache_k)
-            basis_b = becp%k(:,1:cache_k)
-            CALL stop_clock('ovlp_setup')
-            IF (ionode) WRITE(stdout,*) 'QE_OVERLAP_CACHE prepared',cache_k
-         ENDIF
-#endif""")
+         ! Capture the prepared basis before the initial guess overwrites dpsi.
+         CALL prepare_overlap_cache(nbnd_occ(ikq), nbnd_occ(ikk), dpsi, &
+                                    basis_w, basis_b, cache_enabled)""")
     old = """         CALL cgsolve_all(ch_psi_all, cg_psi, et(1, ikmk), dvpsi, dpsi, h_diag, &
             npwx, npwq, thresh, ik, num_iter, conv_root, anorm, nbnd_occ(ikk), npol)"""
     first = once(first, old, """         IF (cache_enabled==1) THEN
@@ -126,6 +102,39 @@ def response_transform(s):
 """+old+"""
          ENDIF""")
     first += """CONTAINS
+   SUBROUTINE prepare_overlap_cache(cache_k, occupied_k, initial_basis, basis_w, basis_b, cache_enabled)
+      INTEGER, INTENT(IN) :: cache_k, occupied_k
+      COMPLEX(DP), INTENT(IN) :: initial_basis(:,:)
+      COMPLEX(DP), ALLOCATABLE, INTENT(OUT) :: basis_w(:,:), basis_b(:,:)
+      INTEGER, INTENT(OUT) :: cache_enabled
+      ! At this exact boundary, for a collinear insulating Gamma-q
+      ! calculation (not gamma-only storage), dpsi contains S*evq
+      ! and becp contains V^H*evq. Both are about to be overwritten.
+      cache_enabled=0
+#if !defined(_OPENACC) && !defined(__CUDA)
+      IF (lgamma .AND. .NOT.gamma_only .AND. .NOT.noncolin .AND. npol==1 .AND. &
+          .NOT.real_space .AND. .NOT.lda_plus_u .AND. .NOT.exx_is_active() .AND. &
+          .NOT.time_reversed .AND. .NOT.lgauss .AND. .NOT.ltetra .AND. okvan .AND. &
+          nkb>0 .AND. alpha_pv/=0.d0 .AND. cache_k>0 .AND. &
+          cache_k==occupied_k .AND. mp_size(inter_bgrp_comm)==1) THEN
+         IF (ALLOCATED(becp%k)) THEN
+            IF (SIZE(becp%k,1)==nkb .AND. SIZE(becp%k,2)>=cache_k .AND. &
+                16_8*(INT(npwx,8)+INT(nkb,8))*cache_k<=134217728_8) cache_enabled=1
+         ENDIF
+      ENDIF
+      ! The branch must be collective even if local leading dimensions differ.
+      CALL mp_min(cache_enabled,intra_bgrp_comm)
+      IF (cache_enabled==1) THEN
+         CALL start_clock('ovlp_setup')
+         ALLOCATE(basis_w(npwx,cache_k),basis_b(nkb,cache_k))
+         basis_w = initial_basis(:,1:cache_k)
+         basis_b = becp%k(:,1:cache_k)
+         CALL stop_clock('ovlp_setup')
+         IF (ionode) WRITE(stdout,*) 'QE_OVERLAP_CACHE prepared',cache_k
+      ENDIF
+#endif
+   END SUBROUTINE prepare_overlap_cache
+
    SUBROUTINE ch_psi_cached(n,h,ah,e,ik,m)
       INTEGER, INTENT(IN) :: n,ik,m
       REAL(DP), INTENT(IN) :: e(m)
