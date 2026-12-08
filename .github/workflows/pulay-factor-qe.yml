@@ -1,0 +1,75 @@
+name: QE Pulay factor matched YAG
+on:
+  push:
+    branches: ['research/24-pulay-factor-qe']
+    paths: ['research/dvanqq/**', '.github/workflows/pulay-factor-qe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 245
+    env:
+      QE_TRACE: '1'
+      QE_PH_SECONDS: "5400"
+      QE_PH_GRACE_SECONDS: "900"
+      GFORTRAN_UNBUFFERED_ALL: 'y'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Native dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build gdb
+      - name: Recovery canary
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-dvanqq/evidence/canary"
+          mkdir -p "$out"
+          rc=0
+          python3 research/dvanqq/trace/monitor.py --interval 0.1 --log "$out/solver.log" --trace "$out" -- bash -c 'echo "QE_TRACE canary 10 1"; sleep 0.2; exit 17' || rc=$?
+          test "$rc" = 17
+          python3 -c 'import json,sys; x=json.load(open(sys.argv[1])); assert x["exit"]==17 and x["last_marker"]=="QE_TRACE canary 10 1" and x["samples"]>=2' "$out/summary.json"
+      - name: Build cache and factor; small physical controls
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-dvanqq"
+          bash research/dvanqq/full_regression.sh "$out" factor
+          for variant in original candidate; do
+            grep -q 'QE_TRACE drho.density.begin' "$out/evidence/c-$variant.log"
+            grep -q 'QE_TRACE pulay.contraction.end' "$out/evidence/c-$variant.log"
+          done
+      - name: Matched YAG SCF
+        run: QE_YAG_PHASE=prepare bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: factor-build-scf-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
+      - name: Atom-factor candidate
+        run: QE_YAG_PHASE=candidate bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: factor-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/qe-dvanqq/evidence/yag-candidate*
+            ${{ runner.temp }}/qe-dvanqq/evidence/yag-ph.in
+            ${{ runner.temp }}/qe-dvanqq/evidence/revision.txt
+            ${{ runner.temp }}/qe-dvanqq/evidence/binary-checksums.txt
+            ${{ runner.temp }}/qe-dvanqq/evidence/trace-candidate/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Atom-cache control
+        run: QE_YAG_PHASE=original bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Compare dielectric response
+        run: QE_YAG_PHASE=compare bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: factor-final-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7

@@ -1,0 +1,1132 @@
+
+     Program PHONON v.7.6 starts on  8Dec2026 at 10:26: 3 
+        Git branch: HEAD
+        Last git commit: 61569eb480231b649c47f631df9c5c83537df461-dirty
+        Last git commit date: Thu Jul 9 07:49:41 2026 +0000
+        Last git commit subject: Merge branch 'final_7.6' into 'develop'
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI & OpenMP), running on       4 processor cores
+     Number of MPI processes:                 4
+     Threads/MPI process:                     1
+
+     MPI processes distributed on     1 nodes
+     10595 MiB available memory on the printing compute node when the environment starts
+
+     Reading input from ph.in
+      Title line not specified: using 'default'.
+
+     Reading xml data from directory:
+
+     ./out/aiida.save/
+
+     R & G space division:  proc/nbgrp/npool/nimage =       4
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     one sub-group per band group will be used
+     custom distributed-memory algorithm (size of sub-group:  2*  2 procs)
+
+     file Al.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     file O.pbe-n-kjpaw_psl.0.1.UPF: wavefunction(s)  2P renormalized
+
+     IMPORTANT: XC functional enforced from input :
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Any further DFT definition will be discarded
+     Please, verify this is what you really want
+
+
+     Parallelization info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Min        2895    1446    363               196813    69485    8720
+     Max        2896    1447    364               196814    69487    8721
+     Sum       11583    5787   1453               787253   277943   34881
+
+     Using Slab Decomposition
+
+
+     Check: negative core charge=   -0.000002
+
+     negative rho (up, down):  5.334E-01 0.000E+00
+     Reading collected, re-writing distributed wavefunctions in ./out/
+
+     Number and degeneracy of irreps per q-point
+       N         xq(1)         xq(2)         xq(3)   N irreps
+       1   0.000000000   0.000000000   0.000000000     240
+     No degeneracy
+
+     Calculation of q =    0.0000000   0.0000000   0.0000000
+
+     default                                                                    
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =      19.6332  a.u.
+     unit-cell volume          =    5825.7549 (a.u.)^3
+     number of atoms/cell      =           80
+     number of atomic types    =            3
+     kinetic-energy cut-off    =      50.0000  Ry
+     charge density cut-off    =     400.0000  Ry
+     convergence threshold     =      1.0E-12
+     beta                      =       0.7000
+     number of iterations used =            4
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+
+
+     celldm(1)=   19.63321  celldm(2)=    0.00000  celldm(3)=    0.00000
+     celldm(4)=    0.00000  celldm(5)=    0.00000  celldm(6)=    0.00000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = ( -0.5774  0.5774  0.5774 )  
+               a(2) = (  0.5774 -0.5774  0.5774 )  
+               a(3) = (  0.5774  0.5774 -0.5774 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = (  0.0000  0.8660  0.8660 )  
+               b(2) = (  0.8660  0.0000  0.8660 )  
+               b(3) = (  0.8660  0.8660  0.0000 )  
+
+
+     Atoms inside the unit cell: 
+
+     Cartesian axes
+
+     site n.  atom      mass           positions (alat units)
+        1  O      15.9990   tau(    1) = (    0.40534    0.61215    0.51805  )
+        2  O      15.9990   tau(    2) = (    0.03480    0.05930    0.74936  )
+        3  O      15.9990   tau(    3) = (    0.05930    0.74936    0.03480  )
+        4  O      15.9990   tau(    4) = (    0.74936    0.03480    0.05930  )
+        5  O      15.9990   tau(    5) = (    0.34798    0.25388    0.46068  )
+        6  O      15.9990   tau(    6) = (    0.54255   -0.05930    0.17201  )
+        7  O      15.9990   tau(    7) = (   -0.22937    0.32347    0.69402  )
+        8  O      15.9990   tau(    8) = (    0.05930    0.40534    0.54255  )
+        9  O      15.9990   tau(    9) = (    0.22937    0.90082   -0.11667  )
+       10  O      15.9990   tau(   10) = (    0.90082   -0.11667    0.22937  )
+       11  O      15.9990   tau(   11) = (    0.69402   -0.22937    0.32347  )
+       12  O      15.9990   tau(   12) = (   -0.11667    0.22937    0.90082  )
+       13  O      15.9990   tau(   13) = (    0.25388    0.46068    0.34798  )
+       14  O      15.9990   tau(   14) = (    0.46068    0.34798    0.25388  )
+       15  O      15.9990   tau(   15) = (    0.32347    0.69402   -0.22937  )
+       16  O      15.9990   tau(   16) = (    0.69402    0.22937    0.25388  )
+       17  O      15.9990   tau(   17) = (    0.25388    0.69402    0.22937  )
+       18  O      15.9990   tau(   18) = (    0.17201    0.54255   -0.05930  )
+       19  O      15.9990   tau(   19) = (    0.40534    0.54255    0.05930  )
+       20  O      15.9990   tau(   20) = (    0.34798   -0.32347    0.69402  )
+       21  O      15.9990   tau(   21) = (    0.61215    0.51805    0.40534  )
+       22  O      15.9990   tau(   22) = (   -0.05930    0.17201    0.54255  )
+       23  O      15.9990   tau(   23) = (    0.51805    0.40534    0.61215  )
+       24  O      15.9990   tau(   24) = (    0.22937    0.25388    0.69402  )
+       25  O      15.9990   tau(   25) = (    0.17201   -0.03480    0.05930  )
+       26  O      15.9990   tau(   26) = (    0.54255    0.51805   -0.17201  )
+       27  O      15.9990   tau(   27) = (    0.51805   -0.17201    0.54255  )
+       28  O      15.9990   tau(   28) = (   -0.17201    0.54255    0.51805  )
+       29  O      15.9990   tau(   29) = (    0.22937    0.32347    0.11667  )
+       30  O      15.9990   tau(   30) = (    0.03480    0.63665    0.40534  )
+       31  O      15.9990   tau(   31) = (    0.80672    0.25388   -0.11667  )
+       32  O      15.9990   tau(   32) = (    0.51805    0.17201    0.03480  )
+       33  O      15.9990   tau(   33) = (    0.34798    0.32347   -0.11667  )
+       34  O      15.9990   tau(   34) = (    0.05930    0.17201   -0.03480  )
+       35  O      15.9990   tau(   35) = (    0.63665    0.40534    0.03480  )
+       36  O      15.9990   tau(   36) = (    0.03480    0.51805    0.17201  )
+       37  O      15.9990   tau(   37) = (   -0.03480    0.05930    0.17201  )
+       38  O      15.9990   tau(   38) = (    0.17201    0.03480    0.51805  )
+       39  O      15.9990   tau(   39) = (    0.40534    0.03480    0.63665  )
+       40  O      15.9990   tau(   40) = (    0.32347   -0.11667    0.34798  )
+       41  O      15.9990   tau(   41) = (   -0.11667    0.34798    0.32347  )
+       42  O      15.9990   tau(   42) = (    0.25388   -0.11667    0.80672  )
+       43  O      15.9990   tau(   43) = (    0.11667    0.22937    0.32347  )
+       44  O      15.9990   tau(   44) = (    0.32347    0.11667    0.22937  )
+       45  O      15.9990   tau(   45) = (    0.69402    0.34798   -0.32347  )
+       46  O      15.9990   tau(   46) = (   -0.11667    0.80672    0.25388  )
+       47  O      15.9990   tau(   47) = (   -0.32347    0.69402    0.34798  )
+       48  O      15.9990   tau(   48) = (    0.54255    0.05930    0.40534  )
+       49  Al     26.9815   tau(   49) = (   -0.28868    0.43301    0.57735  )
+       50  Al     26.9815   tau(   50) = (    0.86603    0.14434   -0.00000  )
+       51  Al     26.9815   tau(   51) = (    0.00000    0.86603    0.14434  )
+       52  Al     26.9815   tau(   52) = (    0.14434    0.00000    0.86603  )
+       53  Al     26.9815   tau(   53) = (    0.00000    0.28868    0.43301  )
+       54  Al     26.9815   tau(   54) = (    0.43301   -0.00000    0.28868  )
+       55  Al     26.9815   tau(   55) = (    0.28868    0.14434    0.57735  )
+       56  Al     26.9815   tau(   56) = (    0.43301    0.57735   -0.28868  )
+       57  Al     26.9815   tau(   57) = (    0.14434    0.57735    0.28868  )
+       58  Al     26.9815   tau(   58) = (    0.57735    0.28868    0.14434  )
+       59  Al     26.9815   tau(   59) = (    0.57735   -0.28868    0.43301  )
+       60  Al     26.9815   tau(   60) = (    0.28868    0.43301   -0.00000  )
+       61  Al     26.9815   tau(   61) = (    0.28868    0.28868   -0.28868  )
+       62  Al     26.9815   tau(   62) = (    0.00000    0.00000    0.00000  )
+       63  Al     26.9815   tau(   63) = (    0.00000    0.57735    0.00000  )
+       64  Al     26.9815   tau(   64) = (    0.00000    0.00000    0.57735  )
+       65  Al     26.9815   tau(   65) = (   -0.28868    0.28868    0.28868  )
+       66  Al     26.9815   tau(   66) = (    0.28868   -0.28868    0.28868  )
+       67  Al     26.9815   tau(   67) = (    0.28868    0.28868    0.28868  )
+       68  Al     26.9815   tau(   68) = (    0.57735    0.00000    0.00000  )
+       69  Y      88.9058   tau(   69) = (    0.28868    0.72169    0.00000  )
+       70  Y      88.9058   tau(   70) = (    0.43301    0.57735    0.28868  )
+       71  Y      88.9058   tau(   71) = (    0.72169    0.00000    0.28868  )
+       72  Y      88.9058   tau(   72) = (    0.00000    0.28868    0.72169  )
+       73  Y      88.9058   tau(   73) = (    0.57735    0.28868    0.43301  )
+       74  Y      88.9058   tau(   74) = (    0.28868    0.43301    0.57735  )
+       75  Y      88.9058   tau(   75) = (    0.28868   -0.14434    0.57735  )
+       76  Y      88.9058   tau(   76) = (    0.14434    0.00000    0.28868  )
+       77  Y      88.9058   tau(   77) = (   -0.14434    0.57735    0.28868  )
+       78  Y      88.9058   tau(   78) = (    0.57735    0.28868   -0.14434  )
+       79  Y      88.9058   tau(   79) = (   -0.00000    0.28868    0.14434  )
+       80  Y      88.9058   tau(   80) = (    0.28868    0.14434    0.00000  )
+
+     Computing dynamical matrix for 
+                    q = (   0.0000000   0.0000000   0.0000000 )
+
+     49 Sym.Ops. (with q -> -q+G )
+
+
+     G cutoff = 3905.5571  ( 196814 G-vectors)     FFT grid: (128,128,128)
+     G cutoff = 1952.7785  (  69487 G-vectors)  smooth grid: ( 90, 90, 90)
+     number of k points=     1
+                       cart. coord. in units 2pi/alat
+        k(    1) = (   0.0000000   0.0000000   0.0000000), wk =   2.0000000
+
+     PseudoPot. # 1 for Al read from file:
+     ./pseudo/Al.pbe-n-kjpaw_psl.1.0.0.UPF
+     MD5 check sum: cfc449ca30b5f3223ec38ddd88ac046d
+     Pseudo is Projector augmented-wave + core cor, Zval =  3.0
+     Generated using "atomic" code by A. Dal Corso  v.5.1
+     Shape of augmentation charge: PSQ
+     Using radial grid of 1135 points,  6 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+                l(5) =   2
+                l(6) =   2
+     Q(r) pseudized with 0 coefficients 
+
+
+     PseudoPot. # 2 for O  read from file:
+     ./pseudo/O.pbe-n-kjpaw_psl.0.1.UPF
+     MD5 check sum: 0234752ac141de4415c5fc33072bef88
+     Pseudo is Projector augmented-wave + core cor, Zval =  6.0
+     Generated using "atomic" code by A. Dal Corso  v.5.0.99 svn rev. 10869
+     Shape of augmentation charge: BESSEL
+     Using radial grid of 1095 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+     Q(r) pseudized with 0 coefficients 
+
+
+     PseudoPot. # 3 for Y  read from file:
+     ./pseudo/Y_pbe_v1.uspp.F.UPF
+     MD5 check sum: 2cf71db95cafeb975fc457bd7f14888e
+     Pseudo is Ultrasoft + core correction, Zval = 11.0
+     Generated by new atomic code, or converted to UPF format
+     Using radial grid of  885 points,  6 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+                l(5) =   2
+                l(6) =   2
+     Q(r) pseudized with  6 coefficients,  rinner =    1.200   1.200   1.200
+                                                       1.200   1.200
+
+     Mode symmetry, O_h (m-3m)  point group:
+
+     k=gamma and q=gamma tricks are used
+
+
+     Electric field:
+     Dielectric constant and polarizability
+
+
+     Atomic displacements:
+     There are  240 irreducible representations
+
+     Representation     1      1 modes -  To be done
+
+     Representation     2      1 modes -  To be done
+
+     Representation     3      1 modes -  To be done
+
+     Representation     4      1 modes - Calculated using symmetry
+
+     Representation     5      1 modes - Calculated using symmetry
+
+     Representation     6      1 modes - Calculated using symmetry
+
+     Representation     7      1 modes - Calculated using symmetry
+
+     Representation     8      1 modes - Calculated using symmetry
+
+     Representation     9      1 modes - Calculated using symmetry
+
+     Representation    10      1 modes - Calculated using symmetry
+
+     Representation    11      1 modes - Calculated using symmetry
+
+     Representation    12      1 modes - Calculated using symmetry
+
+     Representation    13      1 modes - Calculated using symmetry
+
+     Representation    14      1 modes - Calculated using symmetry
+
+     Representation    15      1 modes - Calculated using symmetry
+
+     Representation    16      1 modes - Calculated using symmetry
+
+     Representation    17      1 modes - Calculated using symmetry
+
+     Representation    18      1 modes - Calculated using symmetry
+
+     Representation    19      1 modes - Calculated using symmetry
+
+     Representation    20      1 modes - Calculated using symmetry
+
+     Representation    21      1 modes - Calculated using symmetry
+
+     Representation    22      1 modes - Calculated using symmetry
+
+     Representation    23      1 modes - Calculated using symmetry
+
+     Representation    24      1 modes - Calculated using symmetry
+
+     Representation    25      1 modes - Calculated using symmetry
+
+     Representation    26      1 modes - Calculated using symmetry
+
+     Representation    27      1 modes - Calculated using symmetry
+
+     Representation    28      1 modes - Calculated using symmetry
+
+     Representation    29      1 modes - Calculated using symmetry
+
+     Representation    30      1 modes - Calculated using symmetry
+
+     Representation    31      1 modes - Calculated using symmetry
+
+     Representation    32      1 modes - Calculated using symmetry
+
+     Representation    33      1 modes - Calculated using symmetry
+
+     Representation    34      1 modes - Calculated using symmetry
+
+     Representation    35      1 modes - Calculated using symmetry
+
+     Representation    36      1 modes - Calculated using symmetry
+
+     Representation    37      1 modes - Calculated using symmetry
+
+     Representation    38      1 modes - Calculated using symmetry
+
+     Representation    39      1 modes - Calculated using symmetry
+
+     Representation    40      1 modes - Calculated using symmetry
+
+     Representation    41      1 modes - Calculated using symmetry
+
+     Representation    42      1 modes - Calculated using symmetry
+
+     Representation    43      1 modes - Calculated using symmetry
+
+     Representation    44      1 modes - Calculated using symmetry
+
+     Representation    45      1 modes - Calculated using symmetry
+
+     Representation    46      1 modes - Calculated using symmetry
+
+     Representation    47      1 modes - Calculated using symmetry
+
+     Representation    48      1 modes - Calculated using symmetry
+
+     Representation    49      1 modes - Calculated using symmetry
+
+     Representation    50      1 modes - Calculated using symmetry
+
+     Representation    51      1 modes - Calculated using symmetry
+
+     Representation    52      1 modes - Calculated using symmetry
+
+     Representation    53      1 modes - Calculated using symmetry
+
+     Representation    54      1 modes - Calculated using symmetry
+
+     Representation    55      1 modes - Calculated using symmetry
+
+     Representation    56      1 modes - Calculated using symmetry
+
+     Representation    57      1 modes - Calculated using symmetry
+
+     Representation    58      1 modes - Calculated using symmetry
+
+     Representation    59      1 modes - Calculated using symmetry
+
+     Representation    60      1 modes - Calculated using symmetry
+
+     Representation    61      1 modes - Calculated using symmetry
+
+     Representation    62      1 modes - Calculated using symmetry
+
+     Representation    63      1 modes - Calculated using symmetry
+
+     Representation    64      1 modes - Calculated using symmetry
+
+     Representation    65      1 modes - Calculated using symmetry
+
+     Representation    66      1 modes - Calculated using symmetry
+
+     Representation    67      1 modes - Calculated using symmetry
+
+     Representation    68      1 modes - Calculated using symmetry
+
+     Representation    69      1 modes - Calculated using symmetry
+
+     Representation    70      1 modes - Calculated using symmetry
+
+     Representation    71      1 modes - Calculated using symmetry
+
+     Representation    72      1 modes - Calculated using symmetry
+
+     Representation    73      1 modes - Calculated using symmetry
+
+     Representation    74      1 modes - Calculated using symmetry
+
+     Representation    75      1 modes - Calculated using symmetry
+
+     Representation    76      1 modes - Calculated using symmetry
+
+     Representation    77      1 modes - Calculated using symmetry
+
+     Representation    78      1 modes - Calculated using symmetry
+
+     Representation    79      1 modes - Calculated using symmetry
+
+     Representation    80      1 modes - Calculated using symmetry
+
+     Representation    81      1 modes - Calculated using symmetry
+
+     Representation    82      1 modes - Calculated using symmetry
+
+     Representation    83      1 modes - Calculated using symmetry
+
+     Representation    84      1 modes - Calculated using symmetry
+
+     Representation    85      1 modes - Calculated using symmetry
+
+     Representation    86      1 modes - Calculated using symmetry
+
+     Representation    87      1 modes - Calculated using symmetry
+
+     Representation    88      1 modes - Calculated using symmetry
+
+     Representation    89      1 modes - Calculated using symmetry
+
+     Representation    90      1 modes - Calculated using symmetry
+
+     Representation    91      1 modes - Calculated using symmetry
+
+     Representation    92      1 modes - Calculated using symmetry
+
+     Representation    93      1 modes - Calculated using symmetry
+
+     Representation    94      1 modes - Calculated using symmetry
+
+     Representation    95      1 modes - Calculated using symmetry
+
+     Representation    96      1 modes - Calculated using symmetry
+
+     Representation    97      1 modes - Calculated using symmetry
+
+     Representation    98      1 modes - Calculated using symmetry
+
+     Representation    99      1 modes - Calculated using symmetry
+
+     Representation   100      1 modes - Calculated using symmetry
+
+     Representation   101      1 modes - Calculated using symmetry
+
+     Representation   102      1 modes - Calculated using symmetry
+
+     Representation   103      1 modes - Calculated using symmetry
+
+     Representation   104      1 modes - Calculated using symmetry
+
+     Representation   105      1 modes - Calculated using symmetry
+
+     Representation   106      1 modes - Calculated using symmetry
+
+     Representation   107      1 modes - Calculated using symmetry
+
+     Representation   108      1 modes - Calculated using symmetry
+
+     Representation   109      1 modes - Calculated using symmetry
+
+     Representation   110      1 modes - Calculated using symmetry
+
+     Representation   111      1 modes - Calculated using symmetry
+
+     Representation   112      1 modes - Calculated using symmetry
+
+     Representation   113      1 modes - Calculated using symmetry
+
+     Representation   114      1 modes - Calculated using symmetry
+
+     Representation   115      1 modes - Calculated using symmetry
+
+     Representation   116      1 modes - Calculated using symmetry
+
+     Representation   117      1 modes - Calculated using symmetry
+
+     Representation   118      1 modes - Calculated using symmetry
+
+     Representation   119      1 modes - Calculated using symmetry
+
+     Representation   120      1 modes - Calculated using symmetry
+
+     Representation   121      1 modes - Calculated using symmetry
+
+     Representation   122      1 modes - Calculated using symmetry
+
+     Representation   123      1 modes - Calculated using symmetry
+
+     Representation   124      1 modes - Calculated using symmetry
+
+     Representation   125      1 modes - Calculated using symmetry
+
+     Representation   126      1 modes - Calculated using symmetry
+
+     Representation   127      1 modes - Calculated using symmetry
+
+     Representation   128      1 modes - Calculated using symmetry
+
+     Representation   129      1 modes - Calculated using symmetry
+
+     Representation   130      1 modes - Calculated using symmetry
+
+     Representation   131      1 modes - Calculated using symmetry
+
+     Representation   132      1 modes - Calculated using symmetry
+
+     Representation   133      1 modes - Calculated using symmetry
+
+     Representation   134      1 modes - Calculated using symmetry
+
+     Representation   135      1 modes - Calculated using symmetry
+
+     Representation   136      1 modes - Calculated using symmetry
+
+     Representation   137      1 modes - Calculated using symmetry
+
+     Representation   138      1 modes - Calculated using symmetry
+
+     Representation   139      1 modes - Calculated using symmetry
+
+     Representation   140      1 modes - Calculated using symmetry
+
+     Representation   141      1 modes - Calculated using symmetry
+
+     Representation   142      1 modes - Calculated using symmetry
+
+     Representation   143      1 modes - Calculated using symmetry
+
+     Representation   144      1 modes - Calculated using symmetry
+
+     Representation   145      1 modes -  To be done
+
+     Representation   146      1 modes -  To be done
+
+     Representation   147      1 modes -  To be done
+
+     Representation   148      1 modes - Calculated using symmetry
+
+     Representation   149      1 modes - Calculated using symmetry
+
+     Representation   150      1 modes - Calculated using symmetry
+
+     Representation   151      1 modes - Calculated using symmetry
+
+     Representation   152      1 modes - Calculated using symmetry
+
+     Representation   153      1 modes - Calculated using symmetry
+
+     Representation   154      1 modes - Calculated using symmetry
+
+     Representation   155      1 modes - Calculated using symmetry
+
+     Representation   156      1 modes - Calculated using symmetry
+
+     Representation   157      1 modes - Calculated using symmetry
+
+     Representation   158      1 modes - Calculated using symmetry
+
+     Representation   159      1 modes - Calculated using symmetry
+
+     Representation   160      1 modes - Calculated using symmetry
+
+     Representation   161      1 modes - Calculated using symmetry
+
+     Representation   162      1 modes - Calculated using symmetry
+
+     Representation   163      1 modes - Calculated using symmetry
+
+     Representation   164      1 modes - Calculated using symmetry
+
+     Representation   165      1 modes - Calculated using symmetry
+
+     Representation   166      1 modes - Calculated using symmetry
+
+     Representation   167      1 modes - Calculated using symmetry
+
+     Representation   168      1 modes - Calculated using symmetry
+
+     Representation   169      1 modes - Calculated using symmetry
+
+     Representation   170      1 modes - Calculated using symmetry
+
+     Representation   171      1 modes - Calculated using symmetry
+
+     Representation   172      1 modes - Calculated using symmetry
+
+     Representation   173      1 modes - Calculated using symmetry
+
+     Representation   174      1 modes - Calculated using symmetry
+
+     Representation   175      1 modes - Calculated using symmetry
+
+     Representation   176      1 modes - Calculated using symmetry
+
+     Representation   177      1 modes - Calculated using symmetry
+
+     Representation   178      1 modes - Calculated using symmetry
+
+     Representation   179      1 modes - Calculated using symmetry
+
+     Representation   180      1 modes - Calculated using symmetry
+
+     Representation   181      1 modes -  To be done
+
+     Representation   182      1 modes -  To be done
+
+     Representation   183      1 modes -  To be done
+
+     Representation   184      1 modes - Calculated using symmetry
+
+     Representation   185      1 modes - Calculated using symmetry
+
+     Representation   186      1 modes - Calculated using symmetry
+
+     Representation   187      1 modes - Calculated using symmetry
+
+     Representation   188      1 modes - Calculated using symmetry
+
+     Representation   189      1 modes - Calculated using symmetry
+
+     Representation   190      1 modes - Calculated using symmetry
+
+     Representation   191      1 modes - Calculated using symmetry
+
+     Representation   192      1 modes - Calculated using symmetry
+
+     Representation   193      1 modes - Calculated using symmetry
+
+     Representation   194      1 modes - Calculated using symmetry
+
+     Representation   195      1 modes - Calculated using symmetry
+
+     Representation   196      1 modes - Calculated using symmetry
+
+     Representation   197      1 modes - Calculated using symmetry
+
+     Representation   198      1 modes - Calculated using symmetry
+
+     Representation   199      1 modes - Calculated using symmetry
+
+     Representation   200      1 modes - Calculated using symmetry
+
+     Representation   201      1 modes - Calculated using symmetry
+
+     Representation   202      1 modes - Calculated using symmetry
+
+     Representation   203      1 modes - Calculated using symmetry
+
+     Representation   204      1 modes - Calculated using symmetry
+
+     Representation   205      1 modes -  To be done
+
+     Representation   206      1 modes -  To be done
+
+     Representation   207      1 modes -  To be done
+
+     Representation   208      1 modes - Calculated using symmetry
+
+     Representation   209      1 modes - Calculated using symmetry
+
+     Representation   210      1 modes - Calculated using symmetry
+
+     Representation   211      1 modes - Calculated using symmetry
+
+     Representation   212      1 modes - Calculated using symmetry
+
+     Representation   213      1 modes - Calculated using symmetry
+
+     Representation   214      1 modes - Calculated using symmetry
+
+     Representation   215      1 modes - Calculated using symmetry
+
+     Representation   216      1 modes - Calculated using symmetry
+
+     Representation   217      1 modes - Calculated using symmetry
+
+     Representation   218      1 modes - Calculated using symmetry
+
+     Representation   219      1 modes - Calculated using symmetry
+
+     Representation   220      1 modes - Calculated using symmetry
+
+     Representation   221      1 modes - Calculated using symmetry
+
+     Representation   222      1 modes - Calculated using symmetry
+
+     Representation   223      1 modes - Calculated using symmetry
+
+     Representation   224      1 modes - Calculated using symmetry
+
+     Representation   225      1 modes - Calculated using symmetry
+
+     Representation   226      1 modes - Calculated using symmetry
+
+     Representation   227      1 modes - Calculated using symmetry
+
+     Representation   228      1 modes - Calculated using symmetry
+
+     Representation   229      1 modes - Calculated using symmetry
+
+     Representation   230      1 modes - Calculated using symmetry
+
+     Representation   231      1 modes - Calculated using symmetry
+
+     Representation   232      1 modes - Calculated using symmetry
+
+     Representation   233      1 modes - Calculated using symmetry
+
+     Representation   234      1 modes - Calculated using symmetry
+
+     Representation   235      1 modes - Calculated using symmetry
+
+     Representation   236      1 modes - Calculated using symmetry
+
+     Representation   237      1 modes - Calculated using symmetry
+
+     Representation   238      1 modes - Calculated using symmetry
+
+     Representation   239      1 modes - Calculated using symmetry
+
+     Representation   240      1 modes - Calculated using symmetry
+
+
+QE_TRACE phq_init.active 660356860662 1000000000
+QE_TRACE dvanqq.call.begin 661965317246 1000000000
+QE_TRACE dvanqq.entry 661965362941 1000000000
+QE_TRACE dvanqq.active 661965368910 1000000000
+QE_TRACE dvanqq.group 662145870461 1000000000 1 1 4
+QE_TRACE dvanqq.group 665050897113 1000000000 1 5 4
+QE_TRACE dvanqq.group 667924218073 1000000000 1 9 4
+QE_TRACE dvanqq.group 670805703216 1000000000 1 13 4
+QE_TRACE dvanqq.group 673669071596 1000000000 1 17 4
+QE_TRACE dvanqq.group 676537850375 1000000000 1 21 4
+QE_TRACE dvanqq.group 679405995529 1000000000 1 25 4
+QE_TRACE dvanqq.group 682296341685 1000000000 1 29 4
+QE_TRACE dvanqq.group 685271681754 1000000000 1 33 4
+QE_TRACE dvanqq.group 688153582254 1000000000 1 37 4
+QE_TRACE dvanqq.group 691022331560 1000000000 1 41 4
+QE_TRACE dvanqq.group 693945355285 1000000000 1 45 4
+QE_TRACE dvanqq.group 696908264811 1000000000 1 49 4
+QE_TRACE dvanqq.group 699879154343 1000000000 1 53 4
+QE_TRACE dvanqq.group 702826877352 1000000000 1 57 4
+QE_TRACE dvanqq.group 705702103469 1000000000 1 61 4
+QE_TRACE dvanqq.group 708532865994 1000000000 1 65 4
+QE_TRACE dvanqq.group 711393595567 1000000000 1 69 4
+QE_TRACE dvanqq.group 714292705399 1000000000 1 73 4
+QE_TRACE dvanqq.group 717160888703 1000000000 1 77 4
+QE_TRACE dvanqq.group 720064169938 1000000000 1 81 4
+QE_TRACE dvanqq.group 722923516071 1000000000 1 85 4
+QE_TRACE dvanqq.group 725747086693 1000000000 1 89 4
+QE_TRACE dvanqq.group 728654981105 1000000000 1 93 4
+QE_TRACE dvanqq.group 731579831445 1000000000 1 97 4
+QE_TRACE dvanqq.group 734448601758 1000000000 1 101 4
+QE_TRACE dvanqq.group 737390707413 1000000000 1 105 4
+QE_TRACE dvanqq.group 740285151665 1000000000 1 109 4
+QE_TRACE dvanqq.group 743165393538 1000000000 1 113 4
+QE_TRACE dvanqq.group 746084886168 1000000000 1 117 4
+QE_TRACE dvanqq.group 749090409297 1000000000 1 121 4
+QE_TRACE dvanqq.group 752026322198 1000000000 1 125 4
+QE_TRACE dvanqq.group 754979564439 1000000000 1 129 4
+QE_TRACE dvanqq.group 757988965518 1000000000 1 133 4
+QE_TRACE dvanqq.group 760938253238 1000000000 1 137 4
+QE_TRACE dvanqq.group 763961031197 1000000000 1 141 4
+QE_TRACE dvanqq.group 766901275410 1000000000 1 145 4
+QE_TRACE dvanqq.group 769845113598 1000000000 1 149 4
+QE_TRACE dvanqq.group 772800913280 1000000000 1 153 4
+QE_TRACE dvanqq.group 775682333079 1000000000 1 157 4
+QE_TRACE dvanqq.group 778530643006 1000000000 1 161 4
+QE_TRACE dvanqq.group 781440628057 1000000000 1 165 4
+QE_TRACE dvanqq.group 784325722641 1000000000 1 169 3
+QE_TRACE dvanqq.group 786629327072 1000000000 2 1 4
+QE_TRACE dvanqq.group 793058502699 1000000000 2 5 4
+QE_TRACE dvanqq.group 799489616587 1000000000 2 9 4
+QE_TRACE dvanqq.group 805872038568 1000000000 2 13 4
+QE_TRACE dvanqq.group 812247151945 1000000000 2 17 4
+QE_TRACE dvanqq.group 818624085759 1000000000 2 21 4
+QE_TRACE dvanqq.group 824997882522 1000000000 2 25 4
+QE_TRACE dvanqq.group 831504642748 1000000000 2 29 4
+QE_TRACE dvanqq.group 837654431319 1000000000 2 33 4
+QE_TRACE dvanqq.group 843749422316 1000000000 3 1 4
+QE_TRACE dvanqq.group 845644163099 1000000000 3 5 4
+QE_TRACE dvanqq.group 847549831055 1000000000 3 9 4
+QE_TRACE dvanqq.group 849490438873 1000000000 3 13 4
+QE_TRACE dvanqq.group 851473862656 1000000000 3 17 4
+QE_TRACE dvanqq.group 853376505280 1000000000 3 21 4
+QE_TRACE dvanqq.group 855253027359 1000000000 3 25 4
+QE_TRACE dvanqq.group 857113503935 1000000000 3 29 4
+QE_TRACE dvanqq.group 858965506730 1000000000 3 33 4
+QE_TRACE dvanqq.group 860829145322 1000000000 3 37 4
+QE_TRACE dvanqq.group 862874077015 1000000000 3 41 4
+QE_TRACE dvanqq.group 864873160628 1000000000 3 45 4
+QE_TRACE dvanqq.group 866789977942 1000000000 3 49 4
+QE_TRACE dvanqq.group 868687572696 1000000000 3 53 4
+QE_TRACE dvanqq.group 870592410281 1000000000 3 57 4
+QE_TRACE dvanqq.group 872580366192 1000000000 3 61 4
+QE_TRACE dvanqq.group 874477380685 1000000000 3 65 4
+QE_TRACE dvanqq.group 876354144609 1000000000 3 69 4
+QE_TRACE dvanqq.group 878205434869 1000000000 3 73 4
+QE_TRACE dvanqq.group 880174471908 1000000000 3 77 4
+QE_TRACE dvanqq.group 882081614042 1000000000 3 81 4
+QE_TRACE dvanqq.group 883978049661 1000000000 3 85 4
+QE_TRACE dvanqq.group 885883428473 1000000000 3 89 4
+QE_TRACE dvanqq.group 887833194188 1000000000 3 93 4
+QE_TRACE dvanqq.group 889756966386 1000000000 3 97 4
+QE_TRACE dvanqq.group 891673871761 1000000000 3 101 4
+QE_TRACE dvanqq.group 893528185053 1000000000 3 105 4
+QE_TRACE dvanqq.group 895542652591 1000000000 3 109 4
+QE_TRACE dvanqq.group 897475811839 1000000000 3 113 4
+QE_TRACE dvanqq.group 899355722734 1000000000 3 117 4
+QE_TRACE dvanqq.group 901317740225 1000000000 3 121 4
+QE_TRACE dvanqq.group 903320232767 1000000000 3 125 4
+QE_TRACE dvanqq.group 905317888898 1000000000 3 129 4
+QE_TRACE dvanqq.group 907198736409 1000000000 3 133 4
+QE_TRACE dvanqq.group 909080670183 1000000000 3 137 4
+QE_TRACE dvanqq.group 911041855206 1000000000 3 141 4
+QE_TRACE dvanqq.group 913035843924 1000000000 3 145 4
+QE_TRACE dvanqq.group 914958453718 1000000000 3 149 4
+QE_TRACE dvanqq.group 916921163632 1000000000 3 153 4
+QE_TRACE dvanqq.group 918857669818 1000000000 3 157 4
+QE_TRACE dvanqq.group 920736646526 1000000000 3 161 4
+QE_TRACE dvanqq.group 922617871606 1000000000 3 165 4
+QE_TRACE dvanqq.group 924535932707 1000000000 3 169 3
+QE_TRACE dvanqq.reduce.begin 926086235109 1000000000
+QE_TRACE dvanqq.reduce.end 926818034580 1000000000
+QE_TRACE dvanqq.exit 926821825854 1000000000
+QE_TRACE dvanqq.call.end 926821856486 1000000000
+QE_TRACE drho.begin 926821860429 1000000000
+QE_TRACE drho.density.begin 971546648531 1000000000
+QE_TRACE drho.density.end 1273780925293 1000000000
+QE_TRACE drho.local.begin 1273781063097 1000000000
+QE_TRACE drho.local.end 1309993898393 1000000000
+QE_TRACE drho.pulay.begin 1310210810379 1000000000 1 8 0
+QE_TRACE pulay.active 1310210961132 1000000000
+QE_TRACE pulay.contraction.begin 1311837853003 1000000000
+QE_TRACE pulay.contraction.end 1342065417049 1000000000
+QE_TRACE pulay.exit 1342244198249 1000000000
+QE_TRACE drho.pulay.end 1342244227568 1000000000 1 8 0
+QE_TRACE drho.pulay.begin 1342416409564 1000000000 9 8 8
+QE_TRACE pulay.active 1342416448889 1000000000
+QE_TRACE pulay.contraction.begin 1343788993357 1000000000
+QE_TRACE pulay.contraction.end 1372546067886 1000000000
+QE_TRACE pulay.exit 1374319412284 1000000000
+QE_TRACE drho.pulay.end 1374319527043 1000000000 9 8 8
+QE_TRACE drho.pulay.begin 1374487388831 1000000000 17 8 16
+QE_TRACE pulay.active 1374487728690 1000000000
+QE_TRACE pulay.contraction.begin 1375867153011 1000000000
+QE_TRACE pulay.contraction.end 1405184309706 1000000000
+QE_TRACE pulay.exit 1406582124936 1000000000
+QE_TRACE drho.pulay.end 1406582260672 1000000000 17 8 16
+QE_TRACE drho.pulay.begin 1406749213641 1000000000 25 8 24
+QE_TRACE pulay.active 1406749358133 1000000000
+QE_TRACE pulay.contraction.begin 1408180381878 1000000000
+QE_TRACE pulay.contraction.end 1438350713385 1000000000
+QE_TRACE pulay.exit 1438529375206 1000000000
+QE_TRACE drho.pulay.end 1438529499074 1000000000 25 8 24
+QE_TRACE drho.pulay.begin 1438697354080 1000000000 33 8 32
+QE_TRACE pulay.active 1438697471241 1000000000
+QE_TRACE pulay.contraction.begin 1440103058915 1000000000
+QE_TRACE pulay.contraction.end 1468666904431 1000000000
+QE_TRACE pulay.exit 1470522252028 1000000000
+QE_TRACE drho.pulay.end 1470522394703 1000000000 33 8 32
+QE_TRACE drho.pulay.begin 1470692388089 1000000000 41 8 40
+QE_TRACE pulay.active 1470692535777 1000000000
+QE_TRACE pulay.contraction.begin 1472088148767 1000000000
+QE_TRACE pulay.contraction.end 1501291376666 1000000000
+QE_TRACE pulay.exit 1502855966010 1000000000
+QE_TRACE drho.pulay.end 1502856082947 1000000000 41 8 40
+QE_TRACE drho.pulay.begin 1503075799992 1000000000 49 8 48
+QE_TRACE pulay.active 1503075936905 1000000000
+QE_TRACE pulay.contraction.begin 1504526396296 1000000000
+QE_TRACE pulay.contraction.end 1534612455391 1000000000
+QE_TRACE pulay.exit 1534797440360 1000000000
+QE_TRACE drho.pulay.end 1534797473761 1000000000 49 8 48
+QE_TRACE drho.pulay.begin 1534966270209 1000000000 57 8 56
+QE_TRACE pulay.active 1534966308588 1000000000
+QE_TRACE pulay.contraction.begin 1536379928915 1000000000
+QE_TRACE pulay.contraction.end 1565221149382 1000000000
+QE_TRACE pulay.exit 1566820436916 1000000000
+QE_TRACE drho.pulay.end 1566820477262 1000000000 57 8 56
+QE_TRACE drho.pulay.begin 1566983061818 1000000000 65 8 64
+QE_TRACE pulay.active 1566983206041 1000000000
+QE_TRACE pulay.contraction.begin 1568376459879 1000000000
+QE_TRACE pulay.contraction.end 1597783668182 1000000000
+QE_TRACE pulay.exit 1598503568756 1000000000
+QE_TRACE drho.pulay.end 1598503695324 1000000000 65 8 64
+QE_TRACE drho.pulay.begin 1598671146089 1000000000 73 8 72
+QE_TRACE pulay.active 1598671268201 1000000000
+QE_TRACE pulay.contraction.begin 1600079223031 1000000000
+QE_TRACE pulay.contraction.end 1629643560403 1000000000
+QE_TRACE pulay.exit 1629847813532 1000000000
+QE_TRACE drho.pulay.end 1629847843789 1000000000 73 8 72
+QE_TRACE drho.pulay.begin 1630016574222 1000000000 81 8 80
+QE_TRACE pulay.active 1630016611912 1000000000
+QE_TRACE pulay.contraction.begin 1631458123220 1000000000
+QE_TRACE pulay.contraction.end 1661500689109 1000000000
+QE_TRACE pulay.exit 1661842275527 1000000000
+QE_TRACE drho.pulay.end 1661842395667 1000000000 81 8 80
+QE_TRACE drho.pulay.begin 1662011838379 1000000000 89 8 88
+QE_TRACE pulay.active 1662011874696 1000000000
+QE_TRACE pulay.contraction.begin 1663537626815 1000000000
+QE_TRACE pulay.contraction.end 1692882889740 1000000000
+QE_TRACE pulay.exit 1693067514300 1000000000
+QE_TRACE drho.pulay.end 1693067555610 1000000000 89 8 88
+QE_TRACE drho.pulay.begin 1693234716077 1000000000 97 8 96
+QE_TRACE pulay.active 1693234754253 1000000000
+QE_TRACE pulay.contraction.begin 1694652803730 1000000000
+QE_TRACE pulay.contraction.end 1722976915442 1000000000
+QE_TRACE pulay.exit 1724609212529 1000000000
+QE_TRACE drho.pulay.end 1724609250336 1000000000 97 8 96
+QE_TRACE drho.pulay.begin 1724777102735 1000000000 105 8 104
+QE_TRACE pulay.active 1724777185958 1000000000
+QE_TRACE pulay.contraction.begin 1726201986828 1000000000
+QE_TRACE pulay.contraction.end 1755777198840 1000000000
+QE_TRACE pulay.exit 1756197764908 1000000000
+QE_TRACE drho.pulay.end 1756197807044 1000000000 105 8 104
+QE_TRACE drho.pulay.begin 1756372780037 1000000000 113 8 112
+QE_TRACE pulay.active 1756372926372 1000000000
+QE_TRACE pulay.contraction.begin 1757774227481 1000000000
+QE_TRACE pulay.contraction.end 1786795271510 1000000000
+QE_TRACE pulay.exit 1787990727472 1000000000
+QE_TRACE drho.pulay.end 1787990759575 1000000000 113 8 112
+QE_TRACE drho.pulay.begin 1788197275347 1000000000 121 8 120
+QE_TRACE pulay.active 1788197425797 1000000000
+QE_TRACE pulay.contraction.begin 1789592912137 1000000000
+QE_TRACE pulay.contraction.end 1819093941726 1000000000
+QE_TRACE pulay.exit 1819716754036 1000000000
+QE_TRACE drho.pulay.end 1819716885127 1000000000 121 8 120
+QE_TRACE drho.pulay.begin 1819885795171 1000000000 129 8 128
+QE_TRACE pulay.active 1819885835268 1000000000
+QE_TRACE pulay.contraction.begin 1821346634860 1000000000
+QE_TRACE pulay.contraction.end 1851025278120 1000000000
+QE_TRACE pulay.exit 1851524688854 1000000000
+QE_TRACE drho.pulay.end 1851524717012 1000000000 129 8 128
+QE_TRACE drho.pulay.begin 1851694215152 1000000000 137 8 136
+QE_TRACE pulay.active 1851694368211 1000000000
+QE_TRACE pulay.contraction.begin 1853281918780 1000000000
+QE_TRACE pulay.contraction.end 1882685251476 1000000000
+QE_TRACE pulay.exit 1882876895151 1000000000
+QE_TRACE drho.pulay.end 1882876923419 1000000000 137 8 136
+QE_TRACE drho.pulay.begin 1883046789350 1000000000 145 8 144
+QE_TRACE pulay.active 1883046829907 1000000000
+QE_TRACE pulay.contraction.begin 1884458473759 1000000000
+QE_TRACE pulay.contraction.end 1915107556158 1000000000
+QE_TRACE pulay.exit 1915290644278 1000000000
+QE_TRACE drho.pulay.end 1915290695365 1000000000 145 8 144
+QE_TRACE drho.pulay.begin 1915457280051 1000000000 153 8 152
+QE_TRACE pulay.active 1915457425937 1000000000
+QE_TRACE pulay.contraction.begin 1916839574853 1000000000
+QE_TRACE pulay.contraction.end 1946745870168 1000000000
+QE_TRACE pulay.exit 1947401903284 1000000000
+QE_TRACE drho.pulay.end 1947401937078 1000000000 153 8 152
+QE_TRACE drho.pulay.begin 1947583167057 1000000000 161 8 160
+QE_TRACE pulay.active 1947583205588 1000000000
+QE_TRACE pulay.contraction.begin 1949076067094 1000000000
+QE_TRACE pulay.contraction.end 1979144659572 1000000000
+QE_TRACE pulay.exit 1980136929552 1000000000
+QE_TRACE drho.pulay.end 1980136958078 1000000000 161 8 160
+QE_TRACE drho.pulay.begin 1980305363255 1000000000 169 8 168
+QE_TRACE pulay.active 1980305488364 1000000000
+QE_TRACE pulay.contraction.begin 1981687948229 1000000000
+QE_TRACE pulay.contraction.end 2011213957892 1000000000
+QE_TRACE pulay.exit 2012782671049 1000000000
+QE_TRACE drho.pulay.end 2012782719006 1000000000 169 8 168
+QE_TRACE drho.pulay.begin 2012953515520 1000000000 177 8 176
+QE_TRACE pulay.active 2012953640381 1000000000
+QE_TRACE pulay.contraction.begin 2014504512040 1000000000
+QE_TRACE pulay.contraction.end 2044258233690 1000000000
+QE_TRACE pulay.exit 2044690076925 1000000000
+QE_TRACE drho.pulay.end 2044690114429 1000000000 177 8 176
+QE_TRACE drho.pulay.begin 2044857840854 1000000000 185 8 184
+QE_TRACE pulay.active 2044857876378 1000000000
+QE_TRACE pulay.contraction.begin 2046329106084 1000000000
+QE_TRACE pulay.contraction.end 2076305229300 1000000000
+QE_TRACE pulay.exit 2077119766151 1000000000
+QE_TRACE drho.pulay.end 2077119798084 1000000000 185 8 184
+QE_TRACE drho.pulay.begin 2077288264040 1000000000 193 8 192
+QE_TRACE pulay.active 2077288412484 1000000000
+QE_TRACE pulay.contraction.begin 2078730427073 1000000000
+QE_TRACE pulay.contraction.end 2108250595748 1000000000
+QE_TRACE pulay.exit 2109990484653 1000000000
+QE_TRACE drho.pulay.end 2109990515732 1000000000 193 8 192
+QE_TRACE drho.pulay.begin 2110160652673 1000000000 201 8 200
+QE_TRACE pulay.active 2110160807615 1000000000
+QE_TRACE pulay.contraction.begin 2111563080004 1000000000
+QE_TRACE pulay.contraction.end 2141486193181 1000000000
+QE_TRACE pulay.exit 2142438161797 1000000000
+QE_TRACE drho.pulay.end 2142438262913 1000000000 201 8 200
+QE_TRACE drho.pulay.begin 2142606104032 1000000000 209 8 208
+QE_TRACE pulay.active 2142606236972 1000000000
+QE_TRACE pulay.contraction.begin 2143982412940 1000000000
+QE_TRACE pulay.contraction.end 2174599750306 1000000000
+QE_TRACE pulay.exit 2174836399013 1000000000
+QE_TRACE drho.pulay.end 2174836431586 1000000000 209 8 208
+QE_TRACE drho.pulay.begin 2174993621053 1000000000 217 8 216
+QE_TRACE pulay.active 2174993883168 1000000000
+QE_TRACE pulay.contraction.begin 2176483397025 1000000000
+QE_TRACE pulay.contraction.end 2206755317552 1000000000
+QE_TRACE pulay.exit 2206938848625 1000000000
+QE_TRACE drho.pulay.end 2206938882826 1000000000 217 8 216
+QE_TRACE drho.pulay.begin 2207108716393 1000000000 225 8 224
+QE_TRACE pulay.active 2207109052090 1000000000
+QE_TRACE pulay.contraction.begin 2208470189123 1000000000
+QE_TRACE pulay.contraction.end 2239111699602 1000000000
+QE_TRACE pulay.exit 2239389263843 1000000000
+QE_TRACE drho.pulay.end 2239389300482 1000000000 225 8 224
+QE_TRACE drho.pulay.begin 2239561051140 1000000000 233 8 232
+QE_TRACE pulay.active 2239561098855 1000000000
+QE_TRACE pulay.contraction.begin 2240993229073 1000000000
+QE_TRACE pulay.contraction.end 2271297773233 1000000000
+QE_TRACE pulay.exit 2271813235415 1000000000
+QE_TRACE drho.pulay.end 2271813275557 1000000000 233 8 232
+QE_TRACE drho.exit 2271892044535 1000000000
+QE_TRACE drho.end 2271892154123 1000000000
+QE_TRACE compute_qdipol.begin 2271892169564 1000000000
+QE_TRACE compute_qdipol.end 2271892242761 1000000000
+QE_TRACE qdipol_cryst.begin 2271892255671 1000000000
+QE_TRACE qdipol_cryst.end 2271892270704 1000000000
+QE_TRACE phq_init.exit 2271892283119 1000000000
+     PHONON       :  25m54.17s CPU  26m58.21s WALL
+
+
+     Electric Fields Calculation
+QE_TRACE solve_e.active 2271892388169 1000000000
+QE_TRACE solve_e.dvpsi.begin 2271964147132 1000000000 1 1 1
+QE_TRACE solve_e.dvpsi.end 2387244482431 1000000000 1 1 1
+QE_TRACE solve_e.dvpsi.begin 2387286139597 1000000000 1 2 1
+QE_TRACE solve_e.dvpsi.end 2502610235663 1000000000 1 2 1
+QE_TRACE solve_e.dvpsi.begin 2502644624839 1000000000 1 3 1
+QE_TRACE solve_e.dvpsi.end 2617627541464 1000000000 1 3 1
+QE_TRACE solve_e.kernel.begin 2617627575331 1000000000
+
+      iter #   1 total cpu time :  2130.1 secs   av.it.:   8.0
+      thresh= 1.000E-02 alpha_mix =  0.700 |ddv_scf|^2 =  1.720E-09
+
+      iter #   2 total cpu time :  2403.3 secs   av.it.:  18.0
+      thresh= 4.148E-06 alpha_mix =  0.700 |ddv_scf|^2 =  1.250E-09
+
+      iter #   3 total cpu time :  2670.7 secs   av.it.:  18.0
+      thresh= 3.536E-06 alpha_mix =  0.700 |ddv_scf|^2 =  1.601E-10
+
+      iter #   4 total cpu time :  2940.3 secs   av.it.:  18.0
+      thresh= 1.265E-06 alpha_mix =  0.700 |ddv_scf|^2 =  7.556E-12
+
+      iter #   5 total cpu time :  3213.0 secs   av.it.:  18.0
+      thresh= 2.749E-07 alpha_mix =  0.700 |ddv_scf|^2 =  2.200E-13
+QE_TRACE solve_e.kernel.end 3866767635384 1000000000
+QE_TRACE solve_e.exit 3866774941704 1000000000
+
+     End of electric fields calculation
+
+          Dielectric constant in cartesian axis 
+
+          (       3.684395048      -0.000000000      -0.000000000 )
+          (      -0.000000000       3.684395048      -0.000000000 )
+          (      -0.000000000      -0.000000000       3.684395048 )
+
+     Polarizability (a.u.)^3                    Polarizability (A^3)
+    656.79     -0.00     -0.00            97.3261       -0.0000       -0.0000
+     -0.00    656.79     -0.00            -0.0000       97.3261       -0.0000
+     -0.00     -0.00    656.79            -0.0000       -0.0000       97.3261
+
+     PHONON       :  51m39.49s CPU  53m33.34s WALL
+
+     INITIALIZATION: 
+     phq_setup    :      0.74s CPU      0.87s WALL (       1 calls)
+     phq_init     :   1548.40s CPU   1611.54s WALL (       1 calls)
+
+     phq_init     :   1548.40s CPU   1611.54s WALL (       1 calls)
+     set_drhoc    :      0.01s CPU      0.01s WALL (       1 calls)
+     init_vloc    :      0.02s CPU      0.02s WALL (       1 calls)
+     init_us_1    :      0.09s CPU      0.09s WALL (       1 calls)
+     init_us_2    :      0.38s CPU      0.44s WALL (      10 calls)
+     newd         :      1.32s CPU      1.87s WALL (       1 calls)
+     dvanqq       :    261.20s CPU    264.86s WALL (       1 calls)
+     drho         :   1285.66s CPU   1345.07s WALL (       1 calls)
+     drhous       :    292.10s CPU    302.23s WALL (       1 calls)
+     nldyntot     :     44.14s CPU     44.65s WALL (       1 calls)
+     cmpt_qdipol  :      0.00s CPU      0.00s WALL (       1 calls)
+
+     DIELECTRIC CONSTANT AND EFFECTIVE CHARGES:
+     solve_e      :   1545.26s CPU   1594.88s WALL (       1 calls)
+     dielec       :      0.06s CPU      0.14s WALL (       1 calls)
+     newdq        :    105.46s CPU    108.89s WALL (       5 calls)
+     adddvscf     :     26.94s CPU     27.36s WALL (      12 calls)
+     com_dvloc    :      2.56s CPU      2.63s WALL (     240 calls)
+
+
+     add_vuspsi   :    124.62s CPU    127.49s WALL (     528 calls)
+     addusdbec    :     98.32s CPU    101.61s WALL (     255 calls)
+
+     lr_addusdden :    109.10s CPU    111.52s WALL (       5 calls)
+
+      General routines
+     calbec       :    372.52s CPU    381.53s WALL (    1339 calls)
+     fft          :     26.33s CPU     27.55s WALL (     722 calls)
+     ffts         :      3.48s CPU      3.64s WALL (     511 calls)
+     fftw         :    421.38s CPU    440.08s WALL (  238274 calls)
+     davcio       :      0.02s CPU      1.60s WALL (     329 calls)
+     write_rec    :      0.12s CPU      0.42s WALL (       5 calls)
+
+      Additional routines
+     ch_psi       :   1063.01s CPU   1100.17s WALL (     528 calls)
+     last         :    340.36s CPU    348.16s WALL (     528 calls)
+     Hesh         :      2.52s CPU      2.57s WALL (     528 calls)
+     ch_psi_all_k :    337.78s CPU    344.48s WALL (     528 calls)
+     ch_psi_calbe :    132.30s CPU    135.01s WALL (     528 calls)
+     h_psi_bgrp   :    592.69s CPU    613.66s WALL (     528 calls)
+     h_psi        :    592.68s CPU    613.66s WALL (     528 calls)
+     h_psi:pot    :    590.46s CPU    611.41s WALL (     528 calls)
+     h_psi:calbec :    132.16s CPU    135.11s WALL (     528 calls)
+     s_psi_bgrp   :    262.20s CPU    267.23s WALL (    1077 calls)
+     s_psi        :    257.53s CPU    262.46s WALL (    1077 calls)
+
+
+     PHONON       :  51m39.49s CPU  53m33.34s WALL
+
+
+   This run was terminated on:  11:19:37   8Dec2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=

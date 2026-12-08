@@ -125,3 +125,30 @@ Preceding fused benchmark run 48038327590 all 7 PASS: cached -> fused
 large sparse 0.280331 -> 0.272961 s (1.027x), dense 1.589130 -> 1.280663 s
 (1.241x); max normalized differential 8.0864e-15. Dense all-term GEMM
 still faster in dense fixture. No general winner assumed.
+
+## QE integration: factor vs previous cache
+
+Run 48039601989 completed all 8 native cases and 48 per-case/variant
+sampled binary128 witnesses. Factor max scaled error 1.45006e-16
+(on samples; not a universal bound), full FP64 differential maximum
+8.7729e-15. Dense 80-atom G8193 original 1.957617s, cache 1.251586s,
+fusion 1.022887s, factor 0.147547s (13.268x vs original, 8.482x vs cache).
+Sparse case factor 0.123366s vs cache 0.271488s; small all-inactive case
+factor slower than cache (0.000028 vs 0.000020s).
+Previous matched YAG candidate with cache converged in run 48038162614,
+5 iterations, residual 2.200e-13, diagonal epsilon 3.684395048.
+The restart branch succeeded without exercising native restart.
+
+Generate direct atom-factor.patch and cache-to-factor.patch from
+SHA-bound old source; both paths produce identical Fortran source.
+Use the exact tested factored body, with empty GEMM dimension guard
+and QE errore for invalid species contiguity. Scope the existing
+previously unbalanced compute_auxiliary clock to the entire contraction
+(one start and stop). Actual independent trace markers remain comparable.
+The fixture is not the full implementation; complete build and physical
+regression are required. No cross-batch cache. Additional result and
+coefficient arrays bounded by local G count, lanes, projector entries.
+Matched comparison holds dvanqq v2 and incdrhous fixed, changing
+only Pulay cache to atom factor, same SCF scratch, 4 MPI ranks,
+OMP/OpenBLAS one thread, internal 5400s + 900s grace per variant,
+staged evidence uploads. No upstream submission yet.

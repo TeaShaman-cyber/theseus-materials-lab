@@ -1,0 +1,57 @@
+FP128 case=1 variant=1 scaled_error=  2.37708E-16
+FP128 case=1 variant=2 scaled_error=  2.90588E-16
+FP128 case=1 variant=3 scaled_error=  2.72996E-16
+FP128 case=1 variant=4 scaled_error=  1.36284E-16
+FP128 case=1 variant=5 scaled_error=  1.29918E-16
+FP128 case=1 variant=6 scaled_error=  1.19634E-16
+case=1 nat=5 ngm=257 density= 0.25 PAW=T seconds=    0.000063     0.000108     0.000120     0.000044     0.000039     0.000037  ratios=    0.579     0.525     1.436     1.619     1.692  err=  2.6822E-18
+FP128 case=2 variant=1 scaled_error=  1.59571E-16
+FP128 case=2 variant=2 scaled_error=  1.22268E-16
+FP128 case=2 variant=3 scaled_error=  1.22268E-16
+FP128 case=2 variant=4 scaled_error=  2.99098E-16
+FP128 case=2 variant=5 scaled_error=  2.99098E-16
+FP128 case=2 variant=6 scaled_error=  1.45006E-16
+case=2 nat=5 ngm=257 density= 0.00 PAW=F seconds=    0.000038     0.000092     0.000046     0.000020     0.000019     0.000028  ratios=    0.412     0.820     1.925     1.983     1.377  err=  3.4733E-18
+FP128 case=3 variant=1 scaled_error=  6.37513E-16
+FP128 case=3 variant=2 scaled_error=  1.27129E-16
+FP128 case=3 variant=3 scaled_error=  1.58336E-16
+FP128 case=3 variant=4 scaled_error=  6.59326E-16
+FP128 case=3 variant=5 scaled_error=  6.00843E-16
+FP128 case=3 variant=6 scaled_error=  1.01682E-16
+case=3 nat=80 ngm=2049 density= 0.02 PAW=T seconds=    0.132590     0.227336     0.164077     0.061255     0.056919     0.028347  ratios=    0.583     0.808     2.165     2.329     4.677  err=  5.2192E-15
+FP128 case=4 variant=1 scaled_error=  8.46535E-16
+FP128 case=4 variant=2 scaled_error=  1.31873E-16
+FP128 case=4 variant=3 scaled_error=  3.83580E-16
+FP128 case=4 variant=4 scaled_error=  7.03869E-16
+FP128 case=4 variant=5 scaled_error=  3.76824E-16
+FP128 case=4 variant=6 scaled_error=  6.37318E-17
+case=4 nat=80 ngm=2049 density= 0.25 PAW=F seconds=    0.215817     0.227165     0.362017     0.118151     0.102841     0.032080  ratios=    0.950     0.596     1.827     2.099     6.727  err=  5.1385E-15
+FP128 case=5 variant=1 scaled_error=  4.81438E-16
+FP128 case=5 variant=2 scaled_error=  8.20877E-17
+FP128 case=5 variant=3 scaled_error=  3.07973E-16
+FP128 case=5 variant=4 scaled_error=  5.85446E-16
+FP128 case=5 variant=5 scaled_error=  3.13345E-16
+FP128 case=5 variant=6 scaled_error=  3.90116E-17
+case=5 nat=80 ngm=2049 density= 1.00 PAW=T seconds=    0.494548     0.228910     1.017831     0.314950     0.254797     0.034580  ratios=    2.160     0.486     1.570     1.941    14.302  err=  6.1668E-15
+FP128 case=6 variant=1 scaled_error=  3.46850E-16
+FP128 case=6 variant=2 scaled_error=  2.62743E-16
+FP128 case=6 variant=3 scaled_error=  7.47952E-17
+FP128 case=6 variant=4 scaled_error=  4.15883E-16
+FP128 case=6 variant=5 scaled_error=  5.04474E-16
+FP128 case=6 variant=6 scaled_error=  4.14721E-17
+case=6 nat=80 ngm=8193 density= 0.02 PAW=F seconds=    0.551037     0.921928     0.663932     0.271488     0.260737     0.123366  ratios=    0.598     0.830     2.030     2.113     4.467  err=  6.1081E-15
+FP128 case=7 variant=1 scaled_error=  4.27496E-16
+FP128 case=7 variant=2 scaled_error=  7.18985E-17
+FP128 case=7 variant=3 scaled_error=  2.38648E-16
+FP128 case=7 variant=4 scaled_error=  4.39469E-16
+FP128 case=7 variant=5 scaled_error=  3.22765E-16
+FP128 case=7 variant=6 scaled_error=  5.35757E-17
+case=7 nat=80 ngm=8193 density= 1.00 PAW=T seconds=    1.957617     0.909299     4.052004     1.251586     1.022887     0.147547  ratios=    2.153     0.483     1.564     1.914    13.268  err=  8.7729E-15
+FP128 case=8 variant=1 scaled_error=  7.62208E-18
+FP128 case=8 variant=2 scaled_error=  6.53933E-18
+FP128 case=8 variant=3 scaled_error=  6.53933E-18
+FP128 case=8 variant=4 scaled_error=  8.22100E-19
+FP128 case=8 variant=5 scaled_error=  8.22100E-19
+FP128 case=8 variant=6 scaled_error=  1.08831E-18
+case=8 nat=80 ngm=8193 density= 1.00 PAW=F seconds=    0.506638     0.921393     0.555027     0.229026     0.228782     0.114973  ratios=    0.550     0.913     2.212     2.215     4.407  err=  5.4172E-17
+ ALL PULAY CASES PASS
