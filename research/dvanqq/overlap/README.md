@@ -58,3 +58,34 @@ E must invalidate stale W. Native MPI_COMPLEX32 required and checked
 for 32-byte width; no full IEEE or vendor BLAS proof.
 No local compiler on exe.dev; runner owns compilation and testing.
 No upstream mutation.
+
+## Integrated candidate: reuse orthogonalize's existing W
+
+Pinned orthogonalize.f90:225–303 already computes S*evq into dpsi
+and V^H*evq into becp; response_kernels.f90:238–260 then overwrites
+dpsi with zero or a previous iterate. Capture both arrays at that
+boundary, not a second application of S. Use local allocatables owned
+by one CG invocation and an internal callback; no global cache state.
+Keep E^H*Sh, alpha scaling, MPI reduction and final addition as in
+the original. Preserve active beta-overlap side effect via B*ps,
+B=V^H*E, rather than recalculating V^H*(E*ps) over the plane waves.
+The extra B GEMM and copy cost were not included in the synthetic
+benchmark. Exact small Gaussian-integer check includes this identity
+and wrong-adjoint negative control.
+
+Prototype scope: CPU, collinear, insulating, Gamma q with ordinary
+k-point storage, one band group, US/PAW, no real-space/hybrid/Hubbard/
+time reversal path; require matching occupied extents and allocated
+becp. Bound additional W+B storage at 128 MiB/rank, agree on the
+guard via intra-bgrp min, otherwise retain original callback.
+This cap is an experimental resource decision, not a universal optimum.
+The callback keeps the original external ch_psi_all ABI available.
+Fortran internal procedure calling convention, complete compilation,
+transitive state semantics and actual performance remain unverified
+until native regression. No global or cross-CG cache.
+
+Baseline holds grouped dvanqq, incdrhous and atom-factor Pulay fixed.
+Only the overlap patch differs. Require actual cache use and timing
+on carbon US Gamma and YAG; nickel PAW finite-q is a fallback control.
+Reuse identical SCF scratch, 4-rank YAG and previous physical comparator.
+No relaxed numerical tolerance and no upstream submission.

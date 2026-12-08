@@ -3,7 +3,7 @@ set -euo pipefail
 repo=$(pwd -P)
 out=$1
 mode=${2:-v1}
-case "$mode" in v1|groups|incdrhous|pulay|combined|factor) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
+case "$mode" in v1|groups|incdrhous|pulay|combined|factor|overlap) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
 rev=61569eb480231b649c47f631df9c5c83537df461
 src="$out/qe"
 build="$out/build"
@@ -16,31 +16,39 @@ test "$(git -C "$src" rev-parse HEAD)" = "$rev"
 python "$repo/research/dvanqq/make_patch.py" "$src/PHonon/PH/dvanqq.f90" > "$out/candidate.patch"
 cmp "$out/candidate.patch" "$repo/research/dvanqq/dvanqq-gemm-experimental.patch"
 git -C "$src" apply --check "$out/candidate.patch"
-if [[ "$mode" = groups || "$mode" = incdrhous || "$mode" = pulay || "$mode" = combined || "$mode" = factor ]]; then
+if [[ "$mode" = groups || "$mode" = incdrhous || "$mode" = pulay || "$mode" = combined || "$mode" = factor || "$mode" = overlap ]]; then
   git -C "$src" apply "$out/candidate.patch"
   python "$repo/research/dvanqq/groups/make_groups.py" "$src/PHonon/PH/dvanqq.f90" > "$out/groups.patch"
   cmp "$out/groups.patch" "$repo/research/dvanqq/groups/dvanqq-groups.patch"
   git -C "$src" apply --check "$out/groups.patch"
   comparison_patch="$out/groups.patch"
-  if [[ "$mode" = incdrhous || "$mode" = pulay || "$mode" = combined || "$mode" = factor ]]; then
+  if [[ "$mode" = incdrhous || "$mode" = pulay || "$mode" = combined || "$mode" = factor || "$mode" = overlap ]]; then
     git -C "$src" apply "$out/groups.patch"
     python "$repo/research/dvanqq/incdrhous/make_patch.py" "$src/PHonon/PH/incdrhous.f90" > "$out/incdrhous.patch"
     cmp "$out/incdrhous.patch" "$repo/research/dvanqq/incdrhous/incdrhous-gemm.patch"
     git -C "$src" apply --check "$out/incdrhous.patch"
     comparison_patch="$out/incdrhous.patch"
-    if [[ "$mode" = pulay || "$mode" = combined || "$mode" = factor ]]; then
-      if [[ "$mode" = pulay || "$mode" = factor ]]; then git -C "$src" apply "$out/incdrhous.patch"; fi
+    if [[ "$mode" = pulay || "$mode" = combined || "$mode" = factor || "$mode" = overlap ]]; then
+      if [[ "$mode" = pulay || "$mode" = factor || "$mode" = overlap ]]; then git -C "$src" apply "$out/incdrhous.patch"; fi
       python "$repo/research/dvanqq/pulay/make_cached_patch.py" "$src/PHonon/PH/addusddens_pulay.f90" > "$out/pulay.patch"
       cmp "$out/pulay.patch" "$repo/research/dvanqq/pulay/atom-cache.patch"
       git -C "$src" apply --check "$out/pulay.patch"
       comparison_patch="$out/pulay.patch"
-      if [[ "$mode" = factor ]]; then
+      if [[ "$mode" = factor || "$mode" = overlap ]]; then
         python -B "$repo/research/dvanqq/pulay/test_factor_patch.py" "$src/PHonon/PH/addusddens_pulay.f90"
         python "$repo/research/dvanqq/pulay/make_factor_patch.py" "$src/PHonon/PH/addusddens_pulay.f90" cached > "$out/factor.patch"
         cmp "$out/factor.patch" "$repo/research/dvanqq/pulay/cache-to-factor.patch"
         git -C "$src" apply "$out/pulay.patch"
         comparison_patch="$out/factor.patch"
         git -C "$src" apply --check "$comparison_patch"
+        if [[ "$mode" = overlap ]]; then
+          git -C "$src" apply "$out/factor.patch"
+          python -B "$repo/research/dvanqq/overlap/test_patch.py" "$src/LR_Modules"
+          python -B "$repo/research/dvanqq/overlap/make_patch.py" "$src" > "$out/overlap.patch"
+          cmp "$out/overlap.patch" "$repo/research/dvanqq/overlap/reuse-orthogonalized.patch"
+          comparison_patch="$out/overlap.patch"
+          git -C "$src" apply --check "$comparison_patch"
+        fi
       fi
       if [[ "$mode" = combined ]]; then
         cat "$out/incdrhous.patch" "$out/pulay.patch" > "$out/combined.patch"

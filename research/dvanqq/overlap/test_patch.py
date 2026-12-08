@@ -1,0 +1,50 @@
+"""Source-transfer contract for the narrow CPU CG path."""
+import sys
+import unittest
+from pathlib import Path
+
+from make_patch import transform
+
+ROOT = None
+
+
+class Transfer(unittest.TestCase):
+    def test_hash_rejection(self):
+        with self.assertRaises(ValueError):
+            transform("ch_psi_all", "wrong")
+
+    def test_preserved_beta_overlap(self):
+        # Small exact Gaussian-integer fixture: V^H(E P)=(V^H E)P.
+        def adj(a):
+            return list(zip(*[[x.conjugate() for x in row] for row in a]))
+
+        def mul(a, b):
+            return [[sum(x*y for x,y in zip(row,col)) for col in zip(*b)] for row in a]
+
+        v = [[1+2j, 2], [3j, 1-1j], [2, -1j]]
+        e = [[1, 2j], [2+1j, 0], [1j, 3]]
+        p = [[1-1j, 2], [3j, -2]]
+        expected = mul(adj(v), mul(e,p))
+        self.assertEqual(expected, mul(mul(adj(v),e),p))
+        self.assertNotEqual(expected, mul(mul(list(zip(*v)),e),p))
+
+    def test_pinned_sources(self):
+        if ROOT is None:
+            self.skipTest("requires pinned QE files")
+        ch = transform("ch_psi_all", (ROOT / "ch_psi_all.f90").read_text())
+        response = transform("response_kernels", (ROOT / "response_kernels.f90").read_text())
+        self.assertIn("SUBROUTINE ch_psi_all (n, h, ah, e, ik, m)", ch)
+        self.assertIn("CALL ch_psi_all_impl(n,h,ah,e,ik,m)", ch)
+        self.assertIn("CALL myzgemm('N','N',n,m,k", ch)
+        self.assertIn("becp%k, nkb", ch)
+        self.assertIn("basis_w = dpsi(:,1:cache_k)", response)
+        self.assertIn("basis_b = becp%k(:,1:cache_k)", response)
+        self.assertLess(response.index("basis_w = dpsi"), response.index("dpsi(:, :) = (0.d0,0.d0)"))
+        self.assertIn("CALL cgsolve_all(ch_psi_cached", response)
+        self.assertIn("DEALLOCATE(basis_w,basis_b)", response)
+        self.assertIn("CALL cgsolve_all(ch_psi_all,", response)
+
+
+if __name__ == "__main__":
+    ROOT = Path(sys.argv.pop())
+    unittest.main()
