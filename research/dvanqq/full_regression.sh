@@ -176,6 +176,9 @@ if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
     mapfile -t reports < <(find "$dest" -name '*.gcov.json.gz')
     test "${#reports[@]}" = 1
     cp "${reports[0]}" "$evidence/coverage-$label/"
-    python "$repo/research/dvanqq/qa/fortran_crap.py" "$evidence/coverage-$label/$coverage_name" "${reports[0]}" "$coverage_target" "$coverage_proc" | tee "$evidence/coverage-$label/crap.json"
+  done
+  # Persist both raw reports before scoring either one.
+  for label in original candidate; do
+    python "$repo/research/dvanqq/qa/fortran_crap.py" "$evidence/coverage-$label/$coverage_name" "$evidence/coverage-$label/$coverage_name.gcov.json.gz" "$coverage_target" "$coverage_proc" | tee "$evidence/coverage-$label/crap.json"
   done
 fi

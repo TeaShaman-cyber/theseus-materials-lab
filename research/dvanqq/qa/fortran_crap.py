@@ -35,7 +35,7 @@ def procedure_record(functions, procedure):
 
 
 def measure(functions, data, relative_path, procedure):
-    funcs = [f for f in functions if f.name.lower() == procedure.lower()]
+    funcs = [f for f in functions if f.name.lower().rsplit("::", 1)[-1] == procedure.lower()]
     if len(funcs) != 1:
         raise ValueError(f"unmatched source procedure: {[f.name for f in functions]}")
     f = funcs[0]

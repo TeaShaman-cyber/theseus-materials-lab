@@ -35,6 +35,9 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(result["crap"], 6)
         self.assertEqual(result["branches_total"], 2)
         self.assertEqual(result["execution_count"], 3)
+        source_fn.name = "response_kernels::sternheimer_kernel"
+        self.assertEqual(measure([source_fn], report, path, "sternheimer_kernel")["crap"], 6)
+        source_fn.name = "sternheimer_kernel"
         functions[0]["end_line"] = 20
         with self.assertRaisesRegex(ValueError, "boundaries"):
             measure([source_fn], report, path, source_fn.name)
