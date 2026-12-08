@@ -2,7 +2,7 @@ name: QE dvanqq direct upstream native comparison
 on:
   push:
     branches: ['research/24-dvanqq-upstream-ready']
-    paths: ['research/dvanqq/groups/**', 'research/dvanqq/upstream/**', '.github/workflows/dvanqq-upstream-ready.yml']
+    paths: ['research/dvanqq/groups/**', 'research/dvanqq/upstream/**', 'research/dvanqq/full_regression.sh', '.github/workflows/dvanqq-upstream-ready.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,9 +39,50 @@ jobs:
             test "$(grep -c '^case=' "$out/omp-$threads.log")" = 9
             grep -q 'ALL NATIVE CONTRACTION CASES PASS' "$out/omp-$threads.log"
           done
+          # Deliberately wrong algebra; each mutant must compile and be rejected numerically.
+          for mutant in conjugation phase sign; do
+            case "$mutant" in
+              conjugation) sed 's/conjg(skval) \*/skval */' "$out/harness.f90" > "$out/mutant.f90" ;;
+              phase) sed 's/qcacheq(gi,p)\*phase_nb/qcacheq(gi,p)/' "$out/harness.f90" > "$out/mutant.f90" ;;
+              sign) sed 's/z9aux = cmat(/z9aux = -cmat(/' "$out/harness.f90" > "$out/mutant.f90" ;;
+            esac
+            ! cmp -s "$out/harness.f90" "$out/mutant.f90"
+            gfortran -O2 -g -fcheck=bounds -fopenmp -ffree-line-length-none "$out/mutant.f90" -lopenblas -o "$out/mutant"
+            rc=0
+            OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$out/mutant" > "$out/$mutant.log" 2>&1 || rc=$?
+            test "$rc" = 1 || { cat "$out/$mutant.log"; exit 1; }
+            grep -q '^ *FAIL' "$out/$mutant.log"
+            echo "KILLED $mutant: numerical oracle" | tee -a "$out/mutation.log"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: dvanqq-direct-${{ github.run_id }}
           path: ${{ runner.temp }}/direct/
+          retention-days: 7
+  physical:
+    strategy:
+      fail-fast: false
+      matrix:
+        coverage: ['0','1']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+          python3 -m venv "$RUNNER_TEMP/qa-venv"
+          source "$RUNNER_TEMP/qa-venv/bin/activate"
+          pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/ci-fortran-qa.txt
+          python -B research/dvanqq/qa/test_fortran_crap.py
+          QE_COVERAGE=${{ matrix.coverage }} bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq" upstream-dvanqq
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dvanqq-ready-physical-${{ matrix.coverage }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
           retention-days: 7
