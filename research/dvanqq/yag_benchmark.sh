@@ -8,7 +8,7 @@ work="$out/yag"
 mkdir -p "$evidence" "$work/scf/pseudo" "$work/scf/out"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 phase=${QE_YAG_PHASE:-all}
-case "$phase" in all|prepare|candidate|original|compare) ;; *) exit 2 ;; esac
+case "$phase" in all|prepare|candidate|original|compare|resume-candidate) ;; *) exit 2 ;; esac
 if [[ "$phase" = compare ]]; then
     python3 "$repo/research/dvanqq/yag_compare.py" "$evidence"
     exit
@@ -43,29 +43,45 @@ grep -q 'JOB DONE.' "$evidence/yag-scf.log"
 ph_limit=${QE_PH_SECONDS:-1200}
 outer_limit=$((ph_limit+300))
 sed "s/max_seconds = 1200/max_seconds = $ph_limit/" "$repo/research/dvanqq/yag/ph.in" > "$work/scf/ph.in"
-cp "$work/scf/ph.in" "$evidence/yag-ph.in"
+if [[ "$phase" = resume-candidate ]]; then
+    sed -i -e '/&INPUTPH/a\  recover = .true.' -e '/&INPUTPH/a\  reduce_io = .false.' "$work/scf/ph.in"
+    cp "$work/scf/ph.in" "$evidence/yag-resume-ph.in"
+else
+    cp "$work/scf/ph.in" "$evidence/yag-ph.in"
+fi
 for label in candidate original; do
-    if [[ "$phase" != all && "$phase" != "$label" ]]; then continue; fi
+    if [[ "$phase" = resume-candidate ]]; then
+        if [[ "$label" != candidate ]]; then continue; fi
+    elif [[ "$phase" != all && "$phase" != "$label" ]]; then continue; fi
     binary="$out/build/bin/ph.x"
     if [[ "$label" = original ]]; then binary="$out/ph-original"; fi
     dir="$work/$label"
-    mkdir -p "$dir/DYN_MAT"
-    cp -a "$work/scf/out" "$dir/out"
+    log_label="$label"
+    if [[ "$phase" = resume-candidate ]]; then
+        python3 "$repo/research/dvanqq/restart_gate.py" "$evidence" "$dir"
+        test "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$evidence/restart-gate.json")" = CHECKPOINT_CANDIDATE
+        sha256sum -c "$evidence/yag-candidate-binary.txt"
+        log_label="candidate-resume"
+    else
+        test ! -e "$dir/out"
+        mkdir -p "$dir/DYN_MAT"
+        cp -a "$work/scf/out" "$dir/out"
+    fi
     cp "$work/scf/ph.in" "$dir/ph.in"
-    sha256sum "$binary" > "$evidence/yag-$label-binary.txt"
-    date -u +%FT%TZ > "$evidence/yag-$label-start.txt"
+    sha256sum "$binary" > "$evidence/yag-$log_label-binary.txt"
+    date -u +%FT%TZ > "$evidence/yag-$log_label-start.txt"
     rc=0
     if [[ "${QE_TRACE:-0}" == 1 ]]; then
         (cd "$dir"; time python3 "$repo/research/dvanqq/trace/monitor.py" \
-          --log "$evidence/yag-$label.log" --trace "$evidence/trace-$label" -- \
+          --log "$evidence/yag-$log_label.log" --trace "$evidence/trace-$log_label" -- \
           timeout --kill-after=20s "${outer_limit}s" mpirun --use-hwthread-cpus -np 4 "$binary" -in ph.in) \
-          2> "$evidence/yag-$label-time.txt" || rc=$?
+          2> "$evidence/yag-$log_label-time.txt" || rc=$?
     else
-    (cd "$dir"; time timeout --kill-after=20s "${outer_limit}s" mpirun --use-hwthread-cpus -np 4 "$binary" -in ph.in > "$evidence/yag-$label.log" 2>&1) 2> "$evidence/yag-$label-time.txt" || rc=$?
+    (cd "$dir"; time timeout --kill-after=20s "${outer_limit}s" mpirun --use-hwthread-cpus -np 4 "$binary" -in ph.in > "$evidence/yag-$log_label.log" 2>&1) 2> "$evidence/yag-$log_label-time.txt" || rc=$?
     fi
-    printf '%s\n' "$rc" > "$evidence/yag-$label-exit.txt"
-    date -u +%FT%TZ > "$evidence/yag-$label-end.txt"
-    grep -Ei 'dvanqq|JOB DONE|Dielectric constant in cartesian axis' "$evidence/yag-$label.log" | tail -10 || true
+    printf '%s\n' "$rc" > "$evidence/yag-$log_label-exit.txt"
+    date -u +%FT%TZ > "$evidence/yag-$log_label-end.txt"
+    grep -Ei 'dvanqq|JOB DONE|Dielectric constant in cartesian axis' "$evidence/yag-$log_label.log" | tail -10 || true
     echo "$label exit=$rc"
 done
 if [[ "$phase" = all ]]; then python3 "$repo/research/dvanqq/yag_compare.py" "$evidence"; fi

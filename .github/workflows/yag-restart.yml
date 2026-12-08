@@ -1,0 +1,91 @@
+name: QE YAG native restart
+on:
+  push:
+    branches: ['research/24-yag-restart']
+    paths: ['research/dvanqq/**', '.github/workflows/yag-restart.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 195
+    env:
+      QE_TRACE: '1'
+      GFORTRAN_UNBUFFERED_ALL: 'y'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build gdb
+      - name: Gate tests and matched build
+        run: |
+          set -euo pipefail
+          python3 -B research/dvanqq/test_restart_gate.py
+          bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq" combined
+      - name: Prepare SCF
+        run: QE_YAG_PHASE=prepare bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Candidate first segment
+        run: QE_PH_SECONDS=3600 QE_YAG_PHASE=candidate bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Validate native checkpoint
+        id: gate
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-dvanqq"
+          python3 research/dvanqq/restart_gate.py "$out/evidence" "$out/yag/candidate"
+          status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$out/evidence/restart-gate.json")
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: Save bounded restart state
+        id: checkpoint
+        if: steps.gate.outputs.status == 'CHECKPOINT_CANDIDATE'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-dvanqq"
+          state="$out/yag/candidate"
+          dst="$RUNNER_TEMP/yag-checkpoint"
+          mkdir -p "$dst"
+          du -sb "$state" > "$out/evidence/checkpoint-size.txt"
+          bytes=$(cut -f1 "$out/evidence/checkpoint-size.txt")
+          free=$(df --output=avail -B1 "$RUNNER_TEMP" | tail -1)
+          echo "saved=false" >> "$GITHUB_OUTPUT"
+          # Bound disk and artifact storage; same-run recovery does not depend on upload.
+          if (( bytes <= 4294967296 && free > bytes + 1073741824 )); then
+            tar -C "$state" -I 'gzip -1' -cf "$dst/state.tar.gz" out DYN_MAT ph.in
+            if (( $(stat -c %s "$dst/state.tar.gz") <= 1073741824 )); then
+              (cd "$dst"; sha256sum state.tar.gz > SHA256SUMS)
+              cp "$out/evidence/"{restart-gate.json,yag-candidate-binary.txt,revision.txt,qe-revision.txt,packages.txt} "$dst/"
+              echo "saved=true" >> "$GITHUB_OUTPUT"
+              echo "ARCHIVED" > "$out/evidence/checkpoint-storage.txt"
+            else
+              rm "$dst/state.tar.gz"
+              echo "SKIPPED_COMPRESSED_SIZE_CAP" > "$out/evidence/checkpoint-storage.txt"
+            fi
+          else
+            echo "SKIPPED_RAW_SIZE_OR_DISK_CAP" > "$out/evidence/checkpoint-storage.txt"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.checkpoint.outputs.saved == 'true'
+        with:
+          name: yag-native-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/yag-checkpoint/
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: yag-first-segment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
+      - name: Resume same binary and same scratch
+        if: steps.gate.outputs.status == 'CHECKPOINT_CANDIDATE'
+        run: QE_PH_SECONDS=5400 QE_YAG_PHASE=resume-candidate bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Verify native progress and dielectric tensor
+        run: python3 research/dvanqq/restart_gate.py "$RUNNER_TEMP/qe-dvanqq/evidence" "$RUNNER_TEMP/qe-dvanqq/yag/candidate" verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: yag-restart-final-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
