@@ -1,4 +1,4 @@
-"""Advisory CCN + compiler branch coverage for an explicitly selected QE procedure."""
+"""Separate source CCN and compiler coverage proxies; never claim canonical CRAP1."""
 import gzip
 import hashlib
 import json
@@ -35,7 +35,32 @@ def procedure_record(functions, procedure):
     return matches[0]
 
 
-def measure(functions, data, relative_path, procedure):
+def coverage_views(lines, cc, source_text):
+    """Count unique reported lines; attribute branches by line, not CFG origin."""
+    source = source_text.splitlines()
+    hit_by_line = {}
+    memory_counts = []
+    for row in lines:
+        n, count = row["line_number"], row["count"]
+        if not 1 <= n <= len(source) or count < 0:
+            raise ValueError("invalid gcov source line")
+        hit_by_line[n] = max(count, hit_by_line.get(n, 0))
+        if re.match(r"(?i)^\s*(?:allocate\s*\(|deallocate\s*\(|end\s+subroutine\b)",
+                    source[n-1]):
+            memory_counts.extend(b["count"] for b in row["branches"] if not b.get("throw", False))
+    cov, crap = score(cc, list(hit_by_line.values()))
+    return {
+        "lines_covered": sum(c > 0 for c in hit_by_line.values()),
+        "lines_total": len(hit_by_line),
+        "line_coverage": cov,
+        "crap_line": crap,
+        "memory_lifecycle_line_branches": {
+            "covered": sum(c > 0 for c in memory_counts), "total": len(memory_counts),
+        },
+    }
+
+
+def measure(functions, data, relative_path, procedure, source_text=None):
     funcs = [f for f in functions if f.name.lower().rsplit("::", 1)[-1].rsplit(".", 1)[-1] == procedure.lower()]
     if len(funcs) != 1:
         raise ValueError(f"unmatched source procedure: {[f.name for f in functions]}")
@@ -53,7 +78,15 @@ def measure(functions, data, relative_path, procedure):
         "procedure": fn["name"], "execution_count": fn["execution_count"],
         "complexity": f.cyclomatic_complexity,
         "branches_covered": sum(n > 0 for n in counts), "branches_total": len(counts),
+        # Legacy keys retain exactly their former branch-proxy semantics.
         "coverage": cov, "crap": crap,
+        "coverage_metric": "gcc_compiler_branches",
+        "crap_compiler_branch": crap,
+        "basis_path_coverage": None,
+        "crap1": None,
+        "source_decision_coverage": None,
+        **(coverage_views(lines, f.cyclomatic_complexity, source_text)
+           if source_text is not None else {}),
     }
 
 
@@ -69,7 +102,7 @@ def main():
     obj = lizard.analyze_file.analyze_source_code(source.name, raw.decode())
     with gzip.open(report, "rt") as stream:
         data = json.load(stream)
-    result = measure(obj.function_list, data, relative_path, procedure)
+    result = measure(obj.function_list, data, relative_path, procedure, source_text=raw.decode())
     print(json.dumps({
         "scope": "selected full procedure; advisory source CCN / compiler branch coverage",
         "source_path": relative_path,

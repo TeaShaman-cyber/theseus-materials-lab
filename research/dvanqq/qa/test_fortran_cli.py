@@ -22,7 +22,7 @@ class ReportCLI(unittest.TestCase):
             data = {"gcc_version": "fixture", "files": [{
                 "file": "/build/LR_Modules/sample.f90",
                 "functions": [{"name": "sample_", "start_line": 1, "end_line": 6, "execution_count": 1}],
-                "lines": [{"function_name": "sample_", "branches": [{"count": 1}, {"count": 0}]}],
+                "lines": [{"line_number": 3, "count": 1, "function_name": "sample_", "branches": [{"count": 1}, {"count": 0}]}],
             }]}
             with gzip.open(report, "wt") as stream:
                 json.dump(data, stream)
@@ -31,6 +31,8 @@ class ReportCLI(unittest.TestCase):
                 main()
             result = json.loads(out.getvalue())
             self.assertEqual(result["coverage"], 0.5)
+            self.assertEqual(result["crap_line"], result["complexity"])
+            self.assertIsNone(result["crap1"])
             self.assertEqual(result["execution_count"], 1)
             self.assertEqual(result["gcc"], "fixture")
             self.assertEqual(result["lizard"], "1.24.3")

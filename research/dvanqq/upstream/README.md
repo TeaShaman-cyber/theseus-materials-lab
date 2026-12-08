@@ -64,3 +64,36 @@ Source hashes and exact regeneration are checked before compilation.
 Separate normal and instrumented physical jobs run for both candidates
 with fail-fast disabled, no shared mutable solver data. Coverage is
 procedure-specific, not whole Fortran. No large runs are duplicated.
+
+## Maintainability evidence: distinguish CRAP from its compiler proxies
+
+The original Savoia/Evans CRAP1 (2007) uses basis-path coverage.
+Our Fortran adapter pairs Lizard source CCN with GCC compiler-branch
+coverage; that is an advisory proxy, not a basis-path measurement.
+Reference: https://www.artima.com/weblogs/viewpost.jsp?thread=210575
+and https://testing.googleblog.com/2011/02/this-code-is-crap.html .
+GCC branch attribution caveats:
+https://gcc.gnu.org/onlinedocs/gcc-13.2.0/gcc/Invoking-Gcov.html .
+
+Keep the original coverage/crap fields and raw source/gcov hashes.
+The report additionally names crap_compiler_branch, line_coverage,
+crap_line, unique reported line counts, and the branch counts on
+source lines starting with allocate/deallocate/end subroutine.
+The last category is line attribution only, not a classification of
+compiler-generated or infeasible CFG edges. No edges are removed.
+Canonical CRAP1, basis-path coverage and source-decision coverage
+are unknown (null), not zero. Line-based CRAP is sensitivity evidence,
+not a replacement gate. Compare like procedures with the same test
+scope and toolchain. Investigate actual source decisions, memory bounds,
+allocation/lifetime, concurrency, numerical contracts and physical
+fallbacks. Do not introduce needless recovery code or split routines
+only to improve a metric. No Sonar gate or numerical tolerance is relaxed.
+
+Replay of dvanqq official coverage artifact 48164820720:
+CCN 49 -> 57; compiler branches 215/372 -> 303/530;
+compiler branch proxy 229.4938 -> 312.2699; line hits
+116/137 -> 146/166; line proxy 57.6475 -> 62.6822;
+memory-lifecycle-line branches 101/202 -> 164/328.
+The 126 of 158 extra branch records associated with these source
+lines are evidence of denominator confounding, not proof that all
+these edges are compiler-only. Review the real source complexity.
