@@ -9,7 +9,7 @@ fetch() {
   local path=$1
   if [[ -z "${QE_PREFLIGHT_SOURCE_ROOT:-}" ]]; then
     mkdir -p "$source_root/$(dirname "$path")"
-    curl -fsSL --max-time 30 "https://raw.githubusercontent.com/QEF/q-e/$rev/$path" > "$source_root/$path"
+    curl -fsSL --proto '=https' --proto-redir '=https' --max-time 30 "https://raw.githubusercontent.com/QEF/q-e/$rev/$path" > "$source_root/$path"
   fi
   test -s "$source_root/$path"
 }
