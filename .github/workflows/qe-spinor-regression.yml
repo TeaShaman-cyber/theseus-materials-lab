@@ -1,0 +1,36 @@
+name: QE independent spinor regression
+on:
+  push:
+    branches: ['research/24-spinor-regression']
+    paths: ['research/dvanqq/**', '.github/workflows/qe-spinor-regression.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spinor:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        routine: [incdrhous, dvanqq, pulay-factor, overlap]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python -B research/dvanqq/qa/test_spinor_deck.py
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+          QE_PH_SPINOR=1 bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq" "upstream-${{ matrix.routine }}"
+          if [[ '${{ matrix.routine }}' == overlap ]]; then
+            ! grep -q 'QE_OVERLAP_CACHE prepared' "$RUNNER_TEMP/qe-dvanqq/evidence/ni-spinor-candidate.log"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: spinor-${{ matrix.routine }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7

@@ -127,17 +127,31 @@ sha256sum "$out/ph-original" "$build/bin/ph.x" > "$evidence/binary-checksums.txt
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 physical="$out/physical"
 mkdir -p "$physical/pseudo"
-for pp in C.pz-rrkjus.UPF Ni.pbe-spn-kjpaw_psl.1.0.0.UPF; do
+pseudopotentials=(C.pz-rrkjus.UPF Ni.pbe-spn-kjpaw_psl.1.0.0.UPF)
+physical_cases=('c c.phG.in Cg.dyn' 'nipaw nipaw.phX.in niX.dyn')
+if [[ "${QE_PH_SPINOR:-0}" == 1 ]]; then
+  test "${QE_COVERAGE:-0}" != 1
+  pseudopotentials=(Ni.rel-pbe-nd-rrkjus.UPF)
+  physical_cases=('ni-spinor Ni.ph.in nix.dyn')
+fi
+for pp in "${pseudopotentials[@]}"; do
   curl -fsSL --retry 2 --max-time 60 "https://pseudopotentials.quantum-espresso.org/upf_files/$pp" -o "$physical/pseudo/$pp"
 done
 sha256sum "$physical"/pseudo/* > "$evidence/pseudopotentials.txt"
-for spec in 'c c.phG.in Cg.dyn' 'nipaw nipaw.phX.in niX.dyn'; do
+for spec in "${physical_cases[@]}"; do
   read -r label ph dyn <<< "$spec"
   a="$physical/original/$label"
   b="$physical/candidate/$label"
   mkdir -p "$a/scratch" "$b"
+  if [[ "$label" == ni-spinor ]]; then
+    for deck in scf ph; do
+      python -B "$repo/research/dvanqq/qa/spinor_deck.py" "$src/test-suite/ph_Ni_nc_spinorbit_mag/Ni.$deck.in" "$a/$deck.in"
+      cp "$a/$deck.in" "$evidence/$label-$deck.in"
+    done
+  else
   cp "$src/test-suite/ph_base/$label.scf.in" "$a/scf.in"
   cp "$src/test-suite/ph_base/$ph" "$a/ph.in"
+  fi
   cp "$a/ph.in" "$b/ph.in"
   (cd "$a"; export ESPRESSO_TMPDIR="$a/scratch"; mpirun -np 2 "$build/bin/pw.x" -in scf.in > "$evidence/$label-scf.log" 2>&1)
   grep -q 'convergence has been achieved' "$evidence/$label-scf.log"
