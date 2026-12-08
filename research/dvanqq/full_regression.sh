@@ -59,7 +59,7 @@ gfortran --version > "$evidence/compiler.txt"
 dpkg-query -W gfortran libopenblas-dev libfftw3-dev libopenmpi-dev > "$evidence/packages.txt"
 coverage_flags=()
 if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
-  test "$mode" = incdrhous
+  [[ "$mode" = incdrhous || "$mode" = upstream-incdrhous ]]
   # Only the target source is instrumented; do not inflate the rest of QE.
   sed -i '/^qe_add_library(qe_phonon_ph ${src_ph})/i set_source_files_properties(PH/incdrhous.f90 PROPERTIES COMPILE_OPTIONS "-O0;--coverage")' "$src/PHonon/CMakeLists.txt"
   coverage_flags=(-DCMAKE_EXE_LINKER_FLAGS=--coverage)
