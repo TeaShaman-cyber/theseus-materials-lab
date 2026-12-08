@@ -1,0 +1,34 @@
+name: QE factored Pulay native mutation
+on:
+  push:
+    branches: ['research/24-qa-preflight']
+    paths: ['research/dvanqq/pulay/mutation_native.py', '.github/workflows/research-pulay-mutation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mutation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev
+          out="$RUNNER_TEMP/pulay-mutation"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/revision.txt"
+          gfortran --version > "$out/compiler.txt"
+          dpkg-query -W gfortran libopenblas-dev > "$out/packages.txt"
+          curl -fsSL --max-time 30 https://raw.githubusercontent.com/QEF/q-e/61569eb480231b649c47f631df9c5c83537df461/PHonon/PH/addusddens_pulay.f90 > "$out/upstream.f90"
+          python3 research/dvanqq/pulay/native_compare.py "$out/upstream.f90" > "$out/harness.f90"
+          python3 research/dvanqq/pulay/mutation_native.py "$out/harness.f90" "$out" | tee "$out/mutation.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: research-pulay-mutation-${{ github.run_id }}
+          path: ${{ runner.temp }}/pulay-mutation/
+          retention-days: 7

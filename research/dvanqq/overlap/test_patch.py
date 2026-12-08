@@ -1,4 +1,5 @@
 """Source-transfer contract for the narrow CPU CG path."""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -13,8 +14,20 @@ class Transfer(unittest.TestCase):
         if ROOT is None:
             self.skipTest("requires pinned QE files")
         report = transform("print_clock_ph", (ROOT.parent / "PHonon/PH/print_clock_ph.f90").read_text())
-        for clock in ("ovlp_setup", "ovlp_apply"):
-            self.assertEqual(report.count("call print_clock ('"+clock+"')"), 1)
+        def clocks(text, operation):
+            return re.findall(r"(?im)^\s*call\s+"+operation+r"_clock\s*\(\s*'([^']+)'", text)
+
+        starts, stops = set(), set()
+        for name in ("ch_psi_all", "response_kernels"):
+            old = (ROOT / (name+".f90")).read_text()
+            new = transform(name, old)
+            starts.update(set(clocks(new, "start")) - set(clocks(old, "start")))
+            stops.update(set(clocks(new, "stop")) - set(clocks(old, "stop")))
+        self.assertEqual(starts, {"ovlp_setup", "ovlp_apply"})
+        self.assertEqual(starts, stops)
+        self.assertLessEqual(starts, set(clocks(report, "print")))
+        for clock in starts:
+            self.assertEqual(clocks(report, "print").count(clock), 1)
 
     def test_hash_rejection(self):
         with self.assertRaises(ValueError):

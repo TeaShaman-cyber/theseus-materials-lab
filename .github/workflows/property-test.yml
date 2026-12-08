@@ -1,0 +1,14 @@
+name: Research property-test
+on:
+  push:
+    branches: ['research/24-qa-preflight']
+    paths: ['tests/property/**', 'tools/ci/property-test', 'requirements/ci-property.txt', '.github/workflows/property-test.yml', 'research/dvanqq/qa/fortran_crap.py', 'research/dvanqq/pulay/mutation_native.py', 'research/dvanqq/compare_physical.py']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  property-test:
+    uses: TeaShaman-cyber/marcopolo-cookbook/.github/workflows/reusable-property-test.yml@d18f37208c73df2c5b17d6286caa0fa341db4f6e
+    with:
+      python_version: "3.11"

@@ -36,6 +36,19 @@ jobs:
           if [ -d research/dvanqq ]; then python -m ruff check --no-cache research/dvanqq; fi
           python -B -m coverage run --rcfile=QA/coverage.ini -m unittest discover -s tests -v
           python -m coverage report --rcfile=QA/coverage.ini --fail-under=90
+          # Preserve the baseline gate before extending measured scope.
+          if [ -f research/dvanqq/qa/preflight.sh ]; then
+            python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/ci-fortran-qa.txt
+            QE_PREFLIGHT_COVERAGE=1 bash research/dvanqq/qa/preflight.sh
+          fi
+          if [ -f tools/ci/property-test ]; then
+            python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/ci-property.txt
+            python -m ruff check --no-cache tests/property
+            PYTHONPATH="$PWD/research/dvanqq:$PWD/research/dvanqq/qa:$PWD/research/dvanqq/pulay" \
+              python -B -m coverage run --append --rcfile=QA/coverage.ini -m unittest discover -s tests/property -v
+          fi
+          python -m coverage report --rcfile=QA/coverage.ini
+
           python -m coverage json --rcfile=QA/coverage.ini -o "$out/coverage.json"
           python -m coverage xml --rcfile=QA/coverage.ini -o "$out/coverage.xml"
           python tools/research/python_crap.py < "$out/coverage.json" > "$out/crap.json"
@@ -144,4 +157,4 @@ jobs:
             -Dsonar.scm.revision=${{ github.event.pull_request.head.sha || github.sha }}
             -Dsonar.python.coverage.reportPaths=${{ runner.temp }}/sonar-evidence/coverage.xml
             -Dsonar.coverage.exclusions=${{ steps.scope.outputs.exclusions }}
-            -Dsonar.qualitygate.wait=false
+            -Dsonar.qualitygate.wait=true
