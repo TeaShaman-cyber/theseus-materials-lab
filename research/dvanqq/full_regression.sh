@@ -61,6 +61,13 @@ else
   comparison_patch="$out/candidate.patch"
 fi
 printf '%s\n' "$mode" > "$evidence/comparison-mode.txt"
+if [[ "${QE_PULAY_CAPTURE:-0}" == 1 ]]; then
+  test "$mode" = overlap
+  test "${QE_TRACE:-0}" != 1
+  test "${QE_COVERAGE:-0}" != 1
+  python -B "$repo/research/dvanqq/error_bridge/capture.py" "$src/PHonon/PH/addusddens_pulay.f90"
+  cp "$src/PHonon/PH/addusddens_pulay.f90" "$evidence/pulay-capture-source.f90"
+fi
 trace_sources=(PHonon/PH/dvanqq.f90 PHonon/PH/phq_init.f90 PHonon/PH/solve_e.f90 PHonon/PH/drho.f90 PHonon/PH/addusddens_pulay.f90)
 if [[ "${QE_TRACE:-0}" == 1 ]]; then
   test "${QE_COVERAGE:-0}" != 1
@@ -184,4 +191,10 @@ if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
   if [[ "$mode" == overlap ]] && grep -q '^   SUBROUTINE prepare_overlap_cache(' "$evidence/coverage-candidate/$coverage_name"; then
     python "$repo/research/dvanqq/qa/fortran_crap.py" "$evidence/coverage-candidate/$coverage_name" "$evidence/coverage-candidate/$coverage_name.gcov.json.gz" "$coverage_target" prepare_overlap_cache | tee "$evidence/coverage-candidate/crap-cache.json"
   fi
+fi
+
+if [[ "${QE_PULAY_CAPTURE:-0}" == 1 ]]; then
+  python -B "$repo/research/dvanqq/error_bridge/analyze.py" \
+    "$evidence/c-original.log" "$evidence/c-candidate.log" \
+    "$evidence/nipaw-original.log" "$evidence/nipaw-candidate.log" | tee "$evidence/pulay-boundary.json"
 fi

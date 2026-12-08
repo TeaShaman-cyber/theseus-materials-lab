@@ -1,0 +1,7 @@
+# Prepared-boundary pilot
+
+Donor: Math Research Lab #241, comments 7527027018 (42-node graph), 7527230016 (Python screen SHA256 599cc7c5722f8493a1b66425611f6814fa84ac963979100baec7f4f0f20f5cc9); registered graph/model proof 48133792026 at cec135830d2b09f44a5ad49a2d2b25d17dfc684e. pilot14.py retains the rational forward/reverse algorithm with a literal pinned graph, formatted with Ruff; retrieval and original random-data driver omitted.
+
+For the active Pulay update let a=aux before update, b=alpha, c=result(:,nlane+is), z=result(:,lane), s=phase. Compare the explicit scalar models (a+(b*c)*s)+z*s and a+(z+b*c)*s, exact equal over complex rationals. QE computes the latter with phase as left operand. Native compilation may use a different rounding graph. Inputs after GEMM are point values, not error enclosures for earlier operations. The independent Python screen is not verified equivalent to Lean. No bound on BLAS, compiler, physical residual or entire Pulay algorithm is claimed.
+
+Diagnostic mode only: first 48 observations on ionode per process, three local G indices, active branch only. Hex encodes each binary64 component, in order a,b,c,z,s,native output; metadata mode0,atom,spin,perturbation,local G. No mutation of actual update expression; no timing claim for instrumented executable. C/Ni existing physical controls validate that instrumented calculations agree at printed precision. Native/model mismatch is reported separately, not silently counted as a certified rounding error.
