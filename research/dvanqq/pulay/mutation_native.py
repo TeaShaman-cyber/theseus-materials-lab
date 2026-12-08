@@ -33,7 +33,10 @@ def oracle_rejects(name, returncode, log):
         return False
     if rc == 6:
         values = re.findall(r"FP128 case=\d+ variant=6 scaled_error=\s*(\S+)", log)
-        errors = [float(x.replace("D", "E")) for x in values]
+        try:
+            errors = [float(x.replace("D", "E")) for x in values]
+        except ValueError:
+            return False
         return any(math.isfinite(x) and x > 1e-12 for x in errors)
     return bool(re.search(r"(?m)^\s*FAIL\s+\d+\s+6\s+", log))
 
