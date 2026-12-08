@@ -9,9 +9,10 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 195
+    timeout-minutes: 230
     env:
       QE_TRACE: '1'
+      QE_PH_GRACE_SECONDS: '900'
       GFORTRAN_UNBUFFERED_ALL: 'y'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -29,6 +30,16 @@ jobs:
         run: QE_YAG_PHASE=prepare bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
       - name: Candidate first segment
         run: QE_PH_SECONDS=3600 QE_YAG_PHASE=candidate bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Inventory native state
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-dvanqq"
+          mkdir -p "$out/evidence"
+          if [[ -d "$out/yag/candidate/out" ]]; then
+            find "$out/yag/candidate/out" -type f -printf '%P %s\n' | sort > "$out/evidence/restart-inventory.txt"
+            find "$out/yag/candidate/out" -name status_run.xml -exec cp {} "$out/evidence/status_run.xml" \;
+          fi
       - name: Validate native checkpoint
         id: gate
         run: |

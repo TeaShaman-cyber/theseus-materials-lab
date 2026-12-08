@@ -41,7 +41,8 @@ grep -q 'JOB DONE.' "$evidence/yag-scf.log"
 
 # Override only the solver deadline; preserve the physical input.
 ph_limit=${QE_PH_SECONDS:-1200}
-outer_limit=$((ph_limit+300))
+grace=${QE_PH_GRACE_SECONDS:-300}
+outer_limit=$((ph_limit+grace))
 sed "s/max_seconds = 1200/max_seconds = $ph_limit/" "$repo/research/dvanqq/yag/ph.in" > "$work/scf/ph.in"
 if [[ "$phase" = resume-candidate ]]; then
     sed -i -e '/&INPUTPH/a\  recover = .true.' -e '/&INPUTPH/a\  reduce_io = .false.' "$work/scf/ph.in"
