@@ -1,7 +1,7 @@
 name: YAG NC k-mesh validation
 on:
   push:
-    branches: ['research/6-yag-kmesh']
+    branches: ['research/6-yag-kmesh-333']
     paths: ['research/yag-kmesh/**', '.github/workflows/yag-kmesh.yml']
   workflow_dispatch:
 permissions:
@@ -48,7 +48,7 @@ jobs:
           cd "$RUNNER_TEMP/yag-kmesh"
           date -u > scf.started
           rc=0
-          timeout --kill-after=20s 5700s mpirun --use-hwthread-cpus -np 4 pw.x -in scf.in >scf.out 2>scf.err || rc=$?
+          timeout --kill-after=20s 3900s mpirun --use-hwthread-cpus -np 4 pw.x -in scf.in >scf.out 2>scf.err || rc=$?
           echo "$rc" >scf.status
           date -u >scf.finished
           tail -30 scf.out
@@ -75,7 +75,7 @@ jobs:
           cd "$RUNNER_TEMP/yag-kmesh"
           date -u >ph.started
           rc=0
-          timeout --kill-after=20s 12900s mpirun --use-hwthread-cpus -np 4 ph.x -in ph.in >ph.out 2>ph.err || rc=$?
+          timeout --kill-after=20s 16200s mpirun --use-hwthread-cpus -np 4 ph.x -in ph.in >ph.out 2>ph.err || rc=$?
           echo "$rc" >ph.status
           date -u >ph.finished
           tail -50 ph.out

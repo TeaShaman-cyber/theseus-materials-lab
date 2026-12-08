@@ -1,6 +1,6 @@
 &CONTROL
   calculation = 'scf'
-  max_seconds = 5400
+  max_seconds = 3600
   outdir = './out/'
   prefix = 'aiida'
   pseudo_dir = './pseudo/'
@@ -109,4 +109,4 @@ Y            5.9983509586       2.9991754793      -1.4995877397
 Y           -0.0000000000       2.9991754793       1.4995877397
 Y            2.9991754793       1.4995877397       0.0000000000
 K_POINTS automatic
-2 2 2 0 0 0
+3 3 3 0 0 0

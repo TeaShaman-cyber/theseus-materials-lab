@@ -3,7 +3,7 @@
   epsil = .true.
   fildyn = 'DYN_MAT/dynamical-matrix-'
   ldisp = .false.
-  max_seconds = 12600
+  max_seconds = 15900
   outdir = './out/'
   prefix = 'aiida'
   tr2_ph =   1.0000000000d-12
