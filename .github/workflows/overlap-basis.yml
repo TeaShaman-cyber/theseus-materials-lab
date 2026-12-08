@@ -1,0 +1,42 @@
+name: QE overlap-weighted basis native MPI
+on:
+  push:
+    branches: ['research/24-overlap-basis']
+    paths: ['research/dvanqq/overlap/**', '.github/workflows/overlap-basis.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libopenmpi-dev openmpi-bin
+          out="$RUNNER_TEMP/overlap-native"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/revision.txt"
+          mpifort --version > "$out/compiler.txt"
+          dpkg-query -W gfortran libopenblas-dev libopenmpi-dev > "$out/packages.txt"
+          cp research/dvanqq/overlap/benchmark.f90 "$out/"
+          cd "$out"
+          mpifort -O2 -g -fcheck=bounds -ffree-line-length-none benchmark.f90 -lopenblas -o harness
+          export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+          rc=0
+          mpirun --use-hwthread-cpus -np 2 ./harness wrong-adjoint > mutation.log 2>&1 || rc=$?
+          test "$rc" = 1
+          grep -q ORACLE_REJECT mutation.log
+          mpirun --use-hwthread-cpus -np 2 ./harness small | tee small-2-rank.log
+          mpirun --use-hwthread-cpus -np 4 ./harness | tee native.log
+          grep -q 'ALL OVERLAP CASES PASS' native.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: overlap-native-${{ github.run_id }}
+          path: ${{ runner.temp }}/overlap-native/
+          retention-days: 7
