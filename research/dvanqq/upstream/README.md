@@ -50,3 +50,19 @@ attribution, review and current-revision gates remain explicit.
 The Pulay patch in this directory is the earlier cache-only candidate,
 not the newer factorized implementation; overlap has not yet been
 rebased and qualified against official GitLab develop.
+
+## Matched real-workload attribution
+
+The separate incdrhous-yag branch uses the verified common grouped
+dvanqq and atom-cache Pulay patches identically in both official QE
+209587e builds. Only the standalone incdrhous patch differs between
+arms. The existing incdrhous clock is printed in both arms using an
+identical diagnostic change. The workflow retains common and complete
+candidate source diffs, and checks common diffs for exact equality.
+The matched YAG SCF is copied for both runs; four MPI ranks, one BLAS
+and OpenMP thread each. The report rejects incomplete responses or
+unmatched/absent procedure call counts. This measures marginal
+contribution in the stated common background, not a fully pristine
+YAG speedup or a factorial interaction study. No upstream dependency
+on the common patches is proposed; pristine independent C/Ni tests
+were already accepted in run 48156516726.

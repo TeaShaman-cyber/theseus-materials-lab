@@ -1,0 +1,65 @@
+name: QE incdrhous matched YAG attribution
+on:
+  push:
+    branches: ['research/24-incdrhous-yag']
+    paths: ['research/dvanqq/**', '.github/workflows/incdrhous-yag.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 290
+    env:
+      QE_YAG_COMMON: '1'
+      QE_PH_SECONDS: '6600'
+      QE_PH_GRACE_SECONDS: '600'
+      GFORTRAN_UNBUFFERED_ALL: 'y'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Timer evidence contract
+        run: PYTHONPATH="$PWD/research/dvanqq" python -B research/dvanqq/incdrhous/test_yag_receipt.py
+      - name: Native dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+      - name: Matched builds and small physical controls
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-dvanqq"
+          bash research/dvanqq/full_regression.sh "$out" upstream-incdrhous
+          cmp "$out/evidence/common.patch" "$out/evidence/candidate-common.patch"
+          for variant in original candidate; do
+            grep -q 'incdrhous.*WALL' "$out/evidence/c-$variant.log"
+          done
+      - name: Matched YAG SCF
+        run: QE_YAG_PHASE=prepare bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: incdrhous-yag-scf-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
+      - name: Candidate
+        run: QE_TRACE=1 QE_YAG_PHASE=candidate bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: incdrhous-yag-candidate-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
+      - name: Control
+        run: QE_TRACE=1 QE_YAG_PHASE=original bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Matched dielectric and procedure timing
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-dvanqq/evidence"
+          PYTHONPATH="$PWD/research/dvanqq" python -B research/dvanqq/incdrhous/yag_receipt.py "$out" | tee "$out/incdrhous-yag-results.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: incdrhous-yag-final-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7

@@ -50,6 +50,30 @@ else
   comparison_patch="$out/candidate.patch"
 fi
 fi
+if [[ "${QE_YAG_COMMON:-0}" == 1 ]]; then
+  test "$mode" = upstream-incdrhous
+  test "${QE_COVERAGE:-0}" != 1
+  for common in dvanqq addusddens_pulay; do
+    git -C "$src" apply --check "$repo/research/dvanqq/upstream/$common.patch"
+    git -C "$src" apply "$repo/research/dvanqq/upstream/$common.patch"
+  done
+  # The existing incdrhous clock is started/stopped in both versions;
+  # enable reporting identically. No change to numerical operations.
+  clock="$src/PHonon/PH/print_clock_ph.f90"
+  printf '%s  %s\n' 292725a5fc528eb4e2fc5d111866cef7e3ba48826f6bbbc3cd5ef3ea427392e1 "$clock" | sha256sum -c
+  python - "$clock" <<'PYCODE'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+s = p.read_text()
+anchor = "  call print_clock('drhous')"
+assert s.count(anchor) == 1
+assert "print_clock ('incdrhous')" not in s
+p.write_text(s.replace(anchor, anchor+"\n  call print_clock ('incdrhous')"))
+PYCODE
+  git -C "$src" diff --binary > "$evidence/common.patch"
+  cp "$src/PHonon/PH/incdrhous.f90" "$evidence/incdrhous-original.f90"
+fi
 printf '%s\n' "$mode" > "$evidence/comparison-mode.txt"
 git -C "$src" rev-parse HEAD > "$evidence/qe-revision.txt"
 git rev-parse HEAD > "$evidence/revision.txt"
@@ -86,6 +110,13 @@ cmake --build "$build" --parallel 4 --target qe_pw_exe qe_phonon_ph_exe > "$evid
 cp -L "$build/bin/ph.x" "$out/ph-original"
 if [[ "${QE_COVERAGE:-0}" == 1 ]]; then snapshot_coverage original; fi
 git -C "$src" apply "$comparison_patch"
+if [[ "${QE_YAG_COMMON:-0}" == 1 ]]; then
+  git -C "$src" diff --binary > "$evidence/candidate-full.patch"
+  git -C "$src" diff --binary -- . ':(exclude)PHonon/PH/incdrhous.f90' > "$evidence/candidate-common.patch"
+  cmp "$evidence/common.patch" "$evidence/candidate-common.patch"
+  cp "$src/PHonon/PH/incdrhous.f90" "$evidence/incdrhous-candidate.f90"
+  git -C "$src" diff --name-only > "$evidence/changed-files.txt"
+fi
 cmake --build "$build" --parallel 4 --target qe_phonon_ph_exe > "$evidence/build-candidate.log" 2>&1 || {
   tail -80 "$evidence/build-candidate.log"; exit 1;
 }
