@@ -1,4 +1,4 @@
-"""Advisory CCN + compiler branch coverage, for one actual QE procedure."""
+"""Advisory CCN + compiler branch coverage for an explicitly selected QE procedure."""
 import gzip
 import hashlib
 import json
@@ -16,35 +16,50 @@ def score(cc, counts):
     return cov, cc + cc**2 * (1-cov)**3
 
 
+def source_record(files, relative_path):
+    matches = [x for x in files if x["file"] == relative_path or
+               x["file"].endswith("/"+relative_path)]
+    if len(matches) != 1:
+        raise ValueError("unmatched gcov source")
+    return matches[0]
+
+
+def procedure_record(functions, procedure):
+    def canonical(name):
+        return name.lower().split("_mod_")[-1].rstrip("_")
+
+    matches = [x for x in functions if canonical(x["name"]) == procedure.lower()]
+    if len(matches) != 1:
+        raise ValueError("unmatched gcov procedure")
+    return matches[0]
+
+
 def main():
     import lizard
 
     source, report = map(Path, sys.argv[1:3])
+    relative_path = sys.argv[3] if len(sys.argv) > 3 else "PHonon/PH/incdrhous.f90"
+    procedure = sys.argv[4] if len(sys.argv) > 4 else "incdrhous"
     raw = source.read_bytes()
     obj = lizard.analyze_file.analyze_source_code(source.name, raw.decode())
-    funcs = [f for f in obj.function_list if f.name.lower() == "incdrhous"]
+    funcs = [f for f in obj.function_list if f.name.lower() == procedure.lower()]
     if len(funcs) != 1:
         raise ValueError(f"unmatched source procedure: {[f.name for f in obj.function_list]}")
     f = funcs[0]
     with gzip.open(report, "rt") as stream:
         data = json.load(stream)
-    files = [x for x in data["files"] if x["file"].endswith("/PHonon/PH/incdrhous.f90")]
-    if len(files) != 1:
-        raise ValueError("unmatched gcov source")
-    g = files[0]
+    g = source_record(data["files"], relative_path)
     if Path(g["file"]).name != source.name:
         raise ValueError("source basename mismatch")
-    matches = [x for x in g["functions"] if x["name"].lower().rstrip("_") == "incdrhous"]
-    if len(matches) != 1:
-        raise ValueError("unmatched gcov procedure")
-    fn = matches[0]
+    fn = procedure_record(g["functions"], procedure)
     if not f.start_line <= fn["start_line"] <= f.end_line or fn["end_line"] > f.end_line+1:
         raise ValueError("procedure boundaries disagree")
     lines = [x for x in g["lines"] if x.get("function_name") == fn["name"]]
     counts = [b["count"] for x in lines for b in x["branches"] if not b.get("throw", False)]
     cov, crap = score(f.cyclomatic_complexity, counts)
     print(json.dumps({
-        "scope": "full incdrhous procedure; advisory source CCN / compiler branch coverage",
+        "scope": "selected full procedure; advisory source CCN / compiler branch coverage",
+        "source_path": relative_path,
         "source_sha256": hashlib.sha256(raw).hexdigest(),
         "gcov_sha256": hashlib.sha256(report.read_bytes()).hexdigest(),
         "gcc": data["gcc_version"], "lizard": version("lizard"),

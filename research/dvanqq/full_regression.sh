@@ -75,19 +75,43 @@ gfortran --version > "$evidence/compiler.txt"
 dpkg-query -W gfortran libopenblas-dev libfftw3-dev libopenmpi-dev > "$evidence/packages.txt"
 coverage_flags=()
 if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
-  test "$mode" = incdrhous
-  # Only the target source is instrumented; do not inflate the rest of QE.
-  sed -i '/^qe_add_library(qe_phonon_ph ${src_ph})/i set_source_files_properties(PH/incdrhous.f90 PROPERTIES COMPILE_OPTIONS "-O0;--coverage")' "$src/PHonon/CMakeLists.txt"
+  case "$mode" in
+    incdrhous)
+      coverage_target=PHonon/PH/incdrhous.f90
+      coverage_proc=incdrhous ;;
+    factor)
+      coverage_target=PHonon/PH/addusddens_pulay.f90
+      coverage_proc=addusddens_pulay ;;
+    overlap)
+      coverage_target=LR_Modules/response_kernels.f90
+      coverage_proc=sternheimer_kernel ;;
+    *) echo "unsupported coverage mode $mode" >&2; exit 2 ;;
+  esac
+  coverage_name="$(basename "$coverage_target")"
+  python - "$src" "$coverage_target" <<'PYCODE'
+import sys
+from pathlib import Path
+root, target = Path(sys.argv[1]), Path(sys.argv[2])
+if target.parts[0] == "PHonon":
+    directory, anchor = "PHonon", 'qe_add_library(qe_phonon_ph ${src_ph})'
+else:
+    directory, anchor = "LR_Modules", 'qe_add_library(qe_lr_modules ${sources})'
+p = root / directory / "CMakeLists.txt"
+s = p.read_text()
+assert s.count(anchor) == 1
+p.write_text(s.replace(anchor, 'set_source_files_properties('+str(target.relative_to(directory))+
+                       ' PROPERTIES COMPILE_OPTIONS "-O0;--coverage")\n'+anchor))
+PYCODE
   coverage_flags=(-DCMAKE_EXE_LINKER_FLAGS=--coverage)
 fi
 snapshot_coverage() {
   local label=$1 dest="$out/cov-$1"
   mkdir -p "$dest" "$evidence/coverage-$label"
   local -a notes
-  mapfile -t notes < <(find "$build" -name '*incdrhous.f90*.gcno')
+  mapfile -t notes < <(find "$build" -name "*$coverage_name*.gcno")
   test "${#notes[@]}" = 1
   cp "${notes[0]}" "$dest/"
-  cp "$src/PHonon/PH/incdrhous.f90" "$evidence/coverage-$label/"
+  cp "$src/$coverage_target" "$evidence/coverage-$label/"
 }
 cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release "${coverage_flags[@]}" \
   -DQE_ENABLE_MPI=ON -DQE_ENABLE_OPENMP=ON -DQE_ENABLE_TEST=OFF \
@@ -145,13 +169,13 @@ done
 if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
   for label in original candidate; do
     dest="$out/cov-$label"
-    mapfile -t counters < <(find "$out/counters-$label" -name '*incdrhous.f90*.gcda')
+    mapfile -t counters < <(find "$out/counters-$label" -name "*$coverage_name*.gcda")
     test "${#counters[@]}" = 1
     cp "${counters[0]}" "$dest/"
     (cd "$dest"; gcov -b -c -j ./*.gcno)
     mapfile -t reports < <(find "$dest" -name '*.gcov.json.gz')
     test "${#reports[@]}" = 1
     cp "${reports[0]}" "$evidence/coverage-$label/"
-    python "$repo/research/dvanqq/qa/fortran_crap.py" "$evidence/coverage-$label/incdrhous.f90" "${reports[0]}" | tee "$evidence/coverage-$label/crap.json"
+    python "$repo/research/dvanqq/qa/fortran_crap.py" "$evidence/coverage-$label/$coverage_name" "${reports[0]}" "$coverage_target" "$coverage_proc" | tee "$evidence/coverage-$label/crap.json"
   done
 fi

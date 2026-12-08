@@ -150,4 +150,4 @@ jobs:
             -Dsonar.scm.revision=${{ github.event.pull_request.head.sha || github.sha }}
             -Dsonar.python.coverage.reportPaths=${{ runner.temp }}/sonar-evidence/coverage.xml
             -Dsonar.coverage.exclusions=${{ steps.scope.outputs.exclusions }}
-            -Dsonar.qualitygate.wait=false
+            -Dsonar.qualitygate.wait=true
