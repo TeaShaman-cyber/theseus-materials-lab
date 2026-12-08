@@ -45,6 +45,47 @@ contains
     call zgemm('N','N',n,m,k,one,left,size(left,1),c,k,zero,y,size(y,1))
   end subroutine
 
+  ! Probe the numerical semantics, not just the MPI datatype extent.
+  subroutine quad_sum(x)
+    complex(qp),intent(inout)::x(:)
+    complex(qp),allocatable::gathered(:,:)
+    integer::nproc,ierr,bytes,j
+    call MPI_Comm_size(MPI_COMM_WORLD,nproc,ierr)
+    bytes=size(x)*storage_size(x(1))/8
+    allocate(gathered(size(x),nproc))
+    call MPI_Allgather(x,bytes,MPI_BYTE,gathered,bytes,MPI_BYTE,MPI_COMM_WORLD,ierr)
+    if(ierr/=MPI_SUCCESS) call MPI_Abort(MPI_COMM_WORLD,10,ierr)
+    x=0
+    do j=1,nproc
+      x=x+gathered(:,j)
+    enddo
+  end subroutine
+
+  subroutine quad_canary()
+    integer::rank,nproc,ierr,j
+    complex(qp)::x(2),native(2),expected(2)
+    real(qp)::eps
+    call MPI_Comm_rank(MPI_COMM_WORLD,rank,ierr)
+    call MPI_Comm_size(MPI_COMM_WORLD,nproc,ierr)
+    eps=2._qp**(-100)
+    x(1)=cmplx(1._qp+eps,real(rank+1,qp),qp)
+    x(2)=cmplx(-real(rank+1,qp),-eps,qp)
+    expected=0
+    do j=1,nproc
+      expected(1)=expected(1)+cmplx(1._qp+eps,real(j,qp),qp)
+      expected(2)=expected(2)+cmplx(-real(j,qp),-eps,qp)
+    enddo
+    native=x
+    call MPI_Allreduce(MPI_IN_PLACE,native,2,MPI_COMPLEX32,MPI_SUM,MPI_COMM_WORLD,ierr)
+    if(rank==0) then
+      print *, 'NATIVE_QUAD_SUM_MATCH=',all(native==expected),' ierr=',ierr
+      print *, 'native=',native,' expected=',expected
+    endif
+    call quad_sum(x)
+    if(any(x/=expected)) call MPI_Abort(MPI_COMM_WORLD,9,ierr)
+    if(rank==0) print *, 'QUAD_GATHER_SUM_PASS'
+  end subroutine
+
   ! Independent binary128 scalar/vector reference on one lane. No BLAS,
   ! no W construction, no reused FP64 overlaps or intermediate products.
   subroutine sq(n,v,q,blocks,x,y)
@@ -59,7 +100,7 @@ contains
     do j=1,r
       c(j)=dot_product(cmplx(v(1:n,j),kind=qp),x(1:n))
     enddo
-    call MPI_Allreduce(MPI_IN_PLACE,c,r,MPI_COMPLEX32,MPI_SUM,MPI_COMM_WORLD,ierr)
+    call quad_sum(c)
     i=1
     do k=1,size(blocks)
       do j=i,i+blocks(k)-1
@@ -85,7 +126,7 @@ contains
     do j=1,k
       p(j)=dot_product(cmplx(e(1:n,j),kind=qp),sh(1:n))
     enddo
-    call MPI_Allreduce(MPI_IN_PLACE,p,k,MPI_COMPLEX32,MPI_SUM,MPI_COMM_WORLD,ierr)
+    call quad_sum(p)
     t=0
     do j=1,n
       t(j)=sum(cmplx(e(j,:),kind=qp)*p)
@@ -188,9 +229,9 @@ contains
     err(1)=globalmax(real(maxval(abs(cmplx(ref(:,j),kind=qp)-oracle)),dp))/max(normq,tiny(normq))
     err(2)=globalmax(real(maxval(abs(cmplx(left(:,j),kind=qp)-oracle)),dp))/max(normq,tiny(normq))
     err(3)=globalmax(real(maxval(abs(cmplx(both(:,j),kind=qp)-oracle)),dp))/max(normq,tiny(normq))
+    if(rank==0) print '(A,3ES14.5)', 'FP128 relative max error baseline/left/both=',err
     if(.not.all(err<=1.e-11_dp)) call MPI_Abort(MPI_COMM_WORLD,4,ierr)
     if(rank==0) then
-      print '(A,3ES14.5)', 'FP128 relative max error baseline/left/both=',err
       print '(A,F12.6,A,3F12.6)', 'setup W seconds=',setup,' best call seconds=',ts
       print '(A,2F12.6)', 'amortized over 35 calls left/both=',ts(1)/(ts(2:3)+setup/35)
       print '(A,I0)', 'additional W bytes/rank=',16_8*ld*k
@@ -218,8 +259,10 @@ program main
   call MPI_Init(ierr)
   call MPI_Comm_rank(MPI_COMM_WORLD,rank,ierr)
   call MPI_Type_size(MPI_COMPLEX32,nbytes,ierr)
-  if(nbytes/=32) call MPI_Abort(MPI_COMM_WORLD,8,ierr)
+  if(nbytes/=32.or.storage_size(cmplx(0._qp,0._qp,qp))/=256.or.digits(0._qp)/=113.or.radix(0._qp)/=2) &
+    call MPI_Abort(MPI_COMM_WORLD,8,ierr)
   call get_command_argument(1,arg)
+  call quad_canary()
   call run_case(257,12,5,[8,8,8,8],3,trim(arg)=='wrong-adjoint')
   if(trim(arg)=='small') then
     call MPI_Finalize(ierr)
