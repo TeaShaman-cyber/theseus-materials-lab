@@ -42,6 +42,13 @@ jobs:
               python -B -m coverage run --append --rcfile=QA/coverage.ini "$testfile"
             done
           fi
+          if [ -f research/dvanqq/pulay/test_factor_patch.py ]; then
+            rev="$(cat research/dvanqq/upstream/revision.txt)"
+            curl -fsSL --retry 2 --max-time 45 "https://gitlab.com/QEF/q-e/-/raw/$rev/PHonon/PH/addusddens_pulay.f90" > "$out/pulay-source.f90"
+            python -B -m coverage run --append --rcfile=QA/coverage.ini research/dvanqq/pulay/test_factor_patch.py "$out/pulay-source.f90"
+            python -B research/dvanqq/pulay/make_factor_patch.py < "$out/pulay-source.f90" > "$out/pulay.patch"
+            cmp "$out/pulay.patch" research/dvanqq/upstream/pulay-factor.patch
+          fi
           python -m coverage json --rcfile=QA/coverage.ini -o "$out/coverage.json"
           python -m coverage xml --rcfile=QA/coverage.ini -o "$out/coverage.xml"
           python tools/research/python_crap.py < "$out/coverage.json" > "$out/crap.json"
