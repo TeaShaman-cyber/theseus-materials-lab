@@ -51,9 +51,16 @@ def transform(old):
     return new
 
 
-if __name__ == "__main__":
-    old = checked_source(Path(sys.argv[1]).read_bytes())
-    base = cached(old) if len(sys.argv) > 2 and sys.argv[2] == "cached" else old
+def main(args, stream):
+    """Read pinned source bytes from the caller's input stream, never a path."""
+    if args not in ([], ["cached"]):
+        raise ValueError("expected no arguments or cached mode")
+    old = checked_source(stream.read())
+    base = cached(old) if args else old
     path = "PHonon/PH/addusddens_pulay.f90"
     print("".join(difflib.unified_diff(base.splitlines(keepends=True),
           transform(old).splitlines(keepends=True), "a/"+path, "b/"+path)), end="")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:], sys.stdin.buffer)

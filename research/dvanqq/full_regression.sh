@@ -23,7 +23,7 @@ if [[ "$mode" = upstream-* ]]; then
   comparison_patch="$repo/research/dvanqq/upstream/${mode#upstream-}.patch"
   if [[ "$mode" == upstream-pulay-factor ]]; then
     python -B "$repo/research/dvanqq/pulay/test_factor_patch.py" "$src/PHonon/PH/addusddens_pulay.f90"
-    python -B "$repo/research/dvanqq/pulay/make_factor_patch.py" "$src/PHonon/PH/addusddens_pulay.f90" > "$out/reproduced.patch"
+    python -B "$repo/research/dvanqq/pulay/make_factor_patch.py" < "$src/PHonon/PH/addusddens_pulay.f90" > "$out/reproduced.patch"
     cmp "$out/reproduced.patch" "$comparison_patch"
   fi
   git -C "$src" apply --check "$comparison_patch"
