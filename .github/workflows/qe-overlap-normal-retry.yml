@@ -1,0 +1,52 @@
+name: QE standalone Sternheimer normal-build recovery
+on:
+  push:
+    branches: ['research/24-overlap-normal-retry']
+    paths: ['research/dvanqq/**', '.github/workflows/qe-overlap-normal-retry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  physical:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        routine: [overlap]
+        coverage: ['0']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Native dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+          python3 -m venv "$RUNNER_TEMP/qa-venv"
+          source "$RUNNER_TEMP/qa-venv/bin/activate"
+          pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/ci-fortran-qa.txt
+      - name: Independent pristine comparison
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/qa-venv/bin/activate"
+          python -B research/dvanqq/qa/test_fortran_crap.py
+          out="$RUNNER_TEMP/qe-dvanqq"
+          if [[ '${{ matrix.routine }}' == overlap ]]; then
+            bash research/dvanqq/overlap/cache_fixture.sh
+          fi
+          QE_COVERAGE=${{ matrix.coverage }} bash research/dvanqq/full_regression.sh "$out" "upstream-${{ matrix.routine }}"
+          if [[ '${{ matrix.routine }}' == overlap ]]; then
+            grep -q 'QE_OVERLAP_CACHE prepared' "$out/evidence/c-candidate.log"
+            grep -q 'ovlp_apply' "$out/evidence/c-candidate.log"
+            ! grep -q 'QE_OVERLAP_CACHE prepared' "$out/evidence/c-original.log"
+            ! grep -q 'QE_OVERLAP_CACHE prepared' "$out/evidence/nipaw-candidate.log"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: parallel-${{ matrix.routine }}-${{ matrix.coverage }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
