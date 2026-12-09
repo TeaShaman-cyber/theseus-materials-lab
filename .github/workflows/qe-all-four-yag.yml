@@ -1,0 +1,55 @@
+name: QE all four patches matched full YAG
+on:
+  push:
+    branches: ['research/24-all-four-yag']
+    paths: ['research/dvanqq/**', '.github/workflows/qe-all-four-yag.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      QE_PH_SECONDS: '10800'
+      QE_PH_GRACE_SECONDS: '600'
+      GFORTRAN_UNBUFFERED_ALL: 'y'
+      QE_TRACE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python -B research/dvanqq/test_combined_receipt.py
+      - name: Native dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+      - name: Pristine and four-patch builds and small physical regressions
+        run: bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq" upstream-all-four
+      - name: Shared YAG SCF
+        run: QE_YAG_PHASE=prepare bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Candidate full DFPT
+        run: |
+          set -euo pipefail
+          QE_YAG_PHASE=candidate bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+          python -B research/dvanqq/combined_receipt.py "$RUNNER_TEMP/qe-dvanqq/evidence" candidate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: all-four-candidate-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
+      - name: Pristine full DFPT
+        run: QE_YAG_PHASE=original bash research/dvanqq/yag_benchmark.sh "$RUNNER_TEMP/qe-dvanqq"
+      - name: Verify completed matched results
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-dvanqq/evidence"
+          python -B research/dvanqq/combined_receipt.py "$out" | tee "$out/all-four-results.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: all-four-final-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7

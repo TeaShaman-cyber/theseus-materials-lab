@@ -219,3 +219,24 @@ than the earlier mirror prototype.
   Final ordinary regression and supported-code QA gates run independently
   of all other optimizations. No full YAG repeat for the previous
   prototype measurement; official performance scope remains limited.
+
+## Joint effect: all four submitted patches versus pristine QE
+
+This experiment compares the pinned official revision 209587e with the
+exact four submitted patches (!3064, !3065, !3067, !3070) applied together.
+No stage-exit diagnostic or earlier cache-only patch is added. Only six
+source files may change. The original source hashes are checked and
+the concatenated patch is retained. The same runner builds both PH
+binaries, runs small complete C and Ni regressions, and prepares one
+common converged 80-atom YAG SCF scratch. Both full PH workloads run
+with four MPI ranks, one OMP and BLAS thread, identical decks and
+solver deadline (10800 s plus 600 s outer grace). A completed candidate
+is required before the pristine run. The job limit is 350 minutes;
+a timeout is an incomplete result, never extrapolated to a speedup.
+The established dielectric comparison tolerances remain 1e-7 absolute
+and 1e-8 relative. The paired receipt additionally requires finite tensor
+values, successful solver and monitor exit, no remaining observed ranks,
+and finite positive monitored elapsed times. Single paired measurement,
+candidate first; no inference of universal speedup or individual
+attribution from the joint result. Existing raw clocks and memory
+samples are preserved for later analysis.

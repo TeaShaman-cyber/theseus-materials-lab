@@ -3,7 +3,7 @@ set -euo pipefail
 repo=$(pwd -P)
 out=$1
 mode=${2:-v1}
-case "$mode" in v1|groups|incdrhous|pulay|upstream-dvanqq|upstream-incdrhous|upstream-addusddens_pulay|upstream-pulay-factor|upstream-overlap) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
+case "$mode" in v1|groups|incdrhous|pulay|upstream-dvanqq|upstream-incdrhous|upstream-addusddens_pulay|upstream-pulay-factor|upstream-overlap|upstream-all-four) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
 rev=61569eb480231b649c47f631df9c5c83537df461
 remote=https://github.com/QEF/q-e.git
 if [[ "$mode" = upstream-* ]]; then
@@ -21,6 +21,11 @@ test "$(git -C "$src" rev-parse HEAD)" = "$rev"
 if [[ "$mode" = upstream-* ]]; then
   (cd "$src"; sha256sum -c "$repo/research/dvanqq/upstream/source.sha256")
   comparison_patch="$repo/research/dvanqq/upstream/${mode#upstream-}.patch"
+  if [[ "$mode" == upstream-all-four ]]; then
+    test "${QE_COVERAGE:-0}" != 1
+    comparison_patch="$out/all-four.patch"
+    cat "$repo/research/dvanqq/upstream/"{incdrhous,dvanqq,pulay-factor,overlap}.patch > "$comparison_patch"
+  fi
   if [[ "$mode" == upstream-pulay-factor ]]; then
     python -B "$repo/research/dvanqq/pulay/test_factor_patch.py" "$src/PHonon/PH/addusddens_pulay.f90"
     python -B "$repo/research/dvanqq/pulay/make_factor_patch.py" < "$src/PHonon/PH/addusddens_pulay.f90" > "$out/reproduced.patch"
@@ -125,6 +130,10 @@ cmake --build "$build" --parallel 4 --target qe_pw_exe qe_phonon_ph_exe > "$evid
 cp -L "$build/bin/ph.x" "$out/ph-original"
 if [[ "${QE_COVERAGE:-0}" == 1 ]]; then snapshot_coverage original; fi
 git -C "$src" apply "$comparison_patch"
+if [[ "$mode" == upstream-all-four ]]; then
+  git -C "$src" diff --name-only > "$evidence/changed-files.txt"
+  test "$(cat "$evidence/changed-files.txt")" = "$(printf '%s\n' LR_Modules/ch_psi_all.f90 LR_Modules/response_kernels.f90 PHonon/PH/addusddens_pulay.f90 PHonon/PH/dvanqq.f90 PHonon/PH/incdrhous.f90 PHonon/PH/print_clock_ph.f90)"
+fi
 cmake --build "$build" --parallel 4 --target qe_phonon_ph_exe > "$evidence/build-candidate.log" 2>&1 || {
   tail -80 "$evidence/build-candidate.log"; exit 1;
 }
