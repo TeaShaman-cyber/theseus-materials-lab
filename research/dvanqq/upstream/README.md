@@ -135,3 +135,47 @@ The separate research branches retain original logs and provenance.
 Final review PR measures supported Python QA code; Fortran is assessed
 through the native builds, numerical witnesses, mutation and source
 audit. No change to production patch or numerical tolerance.
+
+## Pulay factor candidate: standalone official transfer
+
+Official develop 209587e2908406990d24ba7b706f5ce3988827cd;
+patch SHA256 4f5ec6a2516f320a2fe2388b02f6c4f1f5260ebec3e132918ce100ba66c9b47d.
+This is the factorized atom-local GEMM patch, not the earlier
+atom-cache-only proposal. Preserve the FP64 displacement activity
+threshold, PAW becsumort side effect, species-specific contiguous Q
+columns, complex phases and downstream inverse FFT. Factor the common
+atom phase outside the projector sum and use the mode-independent
+becsum coefficient once for all active perturbations. No persistent
+cache. For inactive modes the alpha vector is not read. Empty GEMM
+dimensions are guarded and the upstream species ordering invariant is
+checked via the normal QE error handler. See the exact-source audit
+in issue #24 comment 7532879616.
+
+- Native evidence 48039601989: eight cases including all-zero
+  displacements and cancellation, binary128 sampled oracle; largest
+  dense extracted kernel 1.957617 -> 0.147547 s (13.27x), not solver
+  speedup. Native mutation campaign 48115731310.
+- Real YAG run 48061519918 at 3519899: common earlier grouped dvanqq,
+  incdrhous and atom-cache background, factor replaces atom cache.
+  Both converge in five iterations, same printed tensor diagonal
+  3.684395141. Monitored elapsed 3814.539 -> 3152.791 s (17.35% less).
+  Pulay stage 868.622 -> 226.648 s; contraction 808.289 -> 170.453 s.
+  This is a marginal contribution relative to atom cache on the
+  earlier mirror, NOT a pristine full-QE speedup on official develop.
+- Exact original contraction between anchors and factored.inc are
+  identical between the earlier campaign and current official transfer,
+  except the production error handler and empty-GEMM guard. Actual
+  standalone official C/Ni tests (normal and coverage) passed in
+  48166543079; official spinor test passed in 48172461625.
+- CCN26->36; compiler branch proxy70.36->127.41; line proxy26->36.01.
+  The two unexecuted reported lines were reviewed against actual
+  upstream species construction and all-zero displacement oracle.
+  Canonical CRAP1 is unknown. Illustrative new scratch 6.03 MiB per
+  rank, net4.53 MiB at local G49204, entries378, npe3, spin1;
+  excludes implicit temporaries, not measured RSS.
+  GPU execution and universal size bounds not established.
+
+The exact official generator is exercised under Research QA, with the
+source hash gate and byte-identical patch regeneration. Prior physical
+and large-workload evidence is preserved, not repeated solely for
+coverage. No numerical tolerance change.

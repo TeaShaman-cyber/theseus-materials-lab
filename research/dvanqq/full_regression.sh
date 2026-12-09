@@ -3,7 +3,7 @@ set -euo pipefail
 repo=$(pwd -P)
 out=$1
 mode=${2:-v1}
-case "$mode" in v1|groups|incdrhous|pulay|upstream-dvanqq|upstream-incdrhous|upstream-addusddens_pulay) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
+case "$mode" in v1|groups|incdrhous|pulay|upstream-dvanqq|upstream-incdrhous|upstream-addusddens_pulay|upstream-pulay-factor) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
 rev=61569eb480231b649c47f631df9c5c83537df461
 remote=https://github.com/QEF/q-e.git
 if [[ "$mode" = upstream-* ]]; then
@@ -21,6 +21,11 @@ test "$(git -C "$src" rev-parse HEAD)" = "$rev"
 if [[ "$mode" = upstream-* ]]; then
   (cd "$src"; sha256sum -c "$repo/research/dvanqq/upstream/source.sha256")
   comparison_patch="$repo/research/dvanqq/upstream/${mode#upstream-}.patch"
+  if [[ "$mode" == upstream-pulay-factor ]]; then
+    python -B "$repo/research/dvanqq/pulay/test_factor_patch.py" "$src/PHonon/PH/addusddens_pulay.f90"
+    python -B "$repo/research/dvanqq/pulay/make_factor_patch.py" "$src/PHonon/PH/addusddens_pulay.f90" > "$out/reproduced.patch"
+    cmp "$out/reproduced.patch" "$comparison_patch"
+  fi
   git -C "$src" apply --check "$comparison_patch"
 else
 python "$repo/research/dvanqq/make_patch.py" "$src/PHonon/PH/dvanqq.f90" > "$out/candidate.patch"
@@ -62,6 +67,7 @@ if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
   case "$mode" in
     incdrhous|upstream-incdrhous) coverage_proc=incdrhous ;;
     upstream-dvanqq) coverage_proc=dvanqq ;;
+    upstream-pulay-factor) coverage_proc=addusddens_pulay ;;
     *) echo "unsupported coverage mode: $mode" >&2; exit 2 ;;
   esac
   coverage_name="$coverage_proc.f90"
