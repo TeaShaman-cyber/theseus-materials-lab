@@ -3,7 +3,7 @@ set -euo pipefail
 repo=$(pwd -P)
 out=$1
 mode=${2:-v1}
-case "$mode" in v1|groups|incdrhous|pulay|upstream-dvanqq|upstream-incdrhous|upstream-addusddens_pulay|upstream-pulay-factor) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
+case "$mode" in v1|groups|incdrhous|pulay|upstream-dvanqq|upstream-incdrhous|upstream-addusddens_pulay|upstream-pulay-factor|upstream-overlap) ;; *) echo "unknown comparison mode: $mode" >&2; exit 2 ;; esac
 rev=61569eb480231b649c47f631df9c5c83537df461
 remote=https://github.com/QEF/q-e.git
 if [[ "$mode" = upstream-* ]]; then
@@ -24,6 +24,13 @@ if [[ "$mode" = upstream-* ]]; then
   if [[ "$mode" == upstream-pulay-factor ]]; then
     python -B "$repo/research/dvanqq/pulay/test_factor_patch.py" "$src/PHonon/PH/addusddens_pulay.f90"
     python -B "$repo/research/dvanqq/pulay/make_factor_patch.py" < "$src/PHonon/PH/addusddens_pulay.f90" > "$out/reproduced.patch"
+    cmp "$out/reproduced.patch" "$comparison_patch"
+  fi
+  if [[ "$mode" == upstream-overlap ]]; then
+    python -B "$repo/research/dvanqq/overlap/test_patch.py" "$src/LR_Modules"
+    for file in LR_Modules/ch_psi_all.f90 LR_Modules/response_kernels.f90 PHonon/PH/print_clock_ph.f90; do
+      python -B "$repo/research/dvanqq/overlap/make_patch.py" "$(basename "$file" .f90)" < "$src/$file"
+    done > "$out/reproduced.patch"
     cmp "$out/reproduced.patch" "$comparison_patch"
   fi
   git -C "$src" apply --check "$comparison_patch"
@@ -65,23 +72,34 @@ dpkg-query -W gfortran libopenblas-dev libfftw3-dev libopenmpi-dev > "$evidence/
 coverage_flags=()
 if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
   case "$mode" in
-    incdrhous|upstream-incdrhous) coverage_proc=incdrhous ;;
-    upstream-dvanqq) coverage_proc=dvanqq ;;
-    upstream-pulay-factor) coverage_proc=addusddens_pulay ;;
-    *) echo "unsupported coverage mode: $mode" >&2; exit 2 ;;
+    incdrhous|upstream-incdrhous)
+      coverage_target=PHonon/PH/incdrhous.f90
+      coverage_proc=incdrhous ;;
+    upstream-dvanqq)
+      coverage_target=PHonon/PH/dvanqq.f90
+      coverage_proc=dvanqq ;;
+    upstream-pulay-factor)
+      coverage_target=PHonon/PH/addusddens_pulay.f90
+      coverage_proc=addusddens_pulay ;;
+    upstream-overlap)
+      coverage_target=LR_Modules/response_kernels.f90
+      coverage_proc=sternheimer_kernel ;;
+    *) echo "unsupported coverage mode $mode" >&2; exit 2 ;;
   esac
-  coverage_name="$coverage_proc.f90"
-  # Only the target source is instrumented; do not inflate the rest of QE.
-  python - "$src/PHonon/CMakeLists.txt" "$coverage_name" <<'PYCODE'
+  coverage_name="$(basename "$coverage_target")"
+  python - "$src" "$coverage_target" <<'PYCODE'
 import sys
 from pathlib import Path
-p = Path(sys.argv[1])
+root, target = Path(sys.argv[1]), Path(sys.argv[2])
+if target.parts[0] == "PHonon":
+    directory, anchor = "PHonon", 'qe_add_library(qe_phonon_ph ${src_ph})'
+else:
+    directory, anchor = "LR_Modules", 'qe_add_library(qe_lr_modules ${sources})'
+p = root / directory / "CMakeLists.txt"
 s = p.read_text()
-anchor = 'qe_add_library(qe_phonon_ph ${src_ph})'
-if s.count(anchor) != 1:
-    raise ValueError("coverage CMake anchor mismatch")
-p.write_text(s.replace(anchor, 'set_source_files_properties(PH/'+sys.argv[2]+
-                     ' PROPERTIES COMPILE_OPTIONS "-O0;--coverage")\n'+anchor))
+assert s.count(anchor) == 1
+p.write_text(s.replace(anchor, 'set_source_files_properties('+str(target.relative_to(directory))+
+                       ' PROPERTIES COMPILE_OPTIONS "-O0;--coverage")\n'+anchor))
 PYCODE
   coverage_flags=(-DCMAKE_EXE_LINKER_FLAGS=--coverage)
 fi
@@ -92,7 +110,7 @@ snapshot_coverage() {
   mapfile -t notes < <(find "$build" -name "*$coverage_name*.gcno")
   test "${#notes[@]}" = 1
   cp "${notes[0]}" "$dest/"
-  cp "$src/PHonon/PH/$coverage_name" "$evidence/coverage-$label/"
+  cp "$src/$coverage_target" "$evidence/coverage-$label/"
 }
 cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release "${coverage_flags[@]}" \
   -DQE_ENABLE_MPI=ON -DQE_ENABLE_OPENMP=ON -DQE_ENABLE_TEST=OFF \
@@ -150,6 +168,12 @@ if [[ "${QE_COVERAGE:-0}" == 1 ]]; then
     mapfile -t reports < <(find "$dest" -name '*.gcov.json.gz')
     test "${#reports[@]}" = 1
     cp "${reports[0]}" "$evidence/coverage-$label/"
-    python "$repo/research/dvanqq/qa/fortran_crap.py" "$evidence/coverage-$label/$coverage_name" "${reports[0]}" "PHonon/PH/$coverage_name" "$coverage_proc" | tee "$evidence/coverage-$label/crap.json"
   done
+  # Persist both raw reports before scoring either one.
+  for label in original candidate; do
+    python "$repo/research/dvanqq/qa/fortran_crap.py" "$evidence/coverage-$label/$coverage_name" "$evidence/coverage-$label/$coverage_name.gcov.json.gz" "$coverage_target" "$coverage_proc" | tee "$evidence/coverage-$label/crap.json"
+  done
+  if [[ "$mode" == upstream-overlap ]] && grep -q '^   SUBROUTINE prepare_overlap_cache(' "$evidence/coverage-candidate/$coverage_name"; then
+    python "$repo/research/dvanqq/qa/fortran_crap.py" "$evidence/coverage-candidate/$coverage_name" "$evidence/coverage-candidate/$coverage_name.gcov.json.gz" "$coverage_target" prepare_overlap_cache | tee "$evidence/coverage-candidate/crap-cache.json"
+  fi
 fi
