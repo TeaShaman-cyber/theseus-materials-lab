@@ -179,3 +179,43 @@ The exact official generator is exercised under Research QA, with the
 source hash gate and byte-identical patch regeneration. Prior physical
 and large-workload evidence is preserved, not repeated solely for
 coverage. No numerical tolerance change.
+
+## Sternheimer overlap reuse: independent official candidate
+
+Patch SHA256 fcedb832888ebc5fe98c513b8cd0697fb558c72a7da6ab7fa004fb8e19070774.
+Official develop 209587e2908406990d24ba7b706f5ce3988827cd.
+Reuse W=S E and B=V^H E immediately after orthogonalize, before the
+initial guess overwrites dpsi. Keep the existing reduced coefficients
+and update becp as B*ps. Original external ch_psi_all ABI remains.
+Cache lifetime is one CG solve, no persistent/global state. A collective
+guard restricts it to the tested CPU collinear insulating Gamma-q path,
+ordinary k storage, single band group, US/PAW, matching occupied extent
+and a 128 MiB explicit per-rank cache budget. GPU macros, real space,
+hybrid, Hubbard, time reversal, metallic occupation, noncollinear and
+constrained DFPT fall back. The official cDFPT guard is more restrictive
+than the earlier mirror prototype.
+
+- Native 48092767508: four-rank extracted algebra, binary128 reference
+  (explicit rank-ordered quad reduction), largest 4.037x amortized over
+  35 calls, setup 2.019737 s, 63.73 MiB/rank, max scaled error 7.47e-15.
+- Matched full YAG 48113067924 on earlier mirror candidate: both five
+  iterations and identical printed epsilon diagonal 3.684395058.
+  PHONON 2501.37 -> 2313.63 s (7.51% less), ch_psi_all_k 354.57 ->
+  165.08 s (2.15x), calbec calls 527 -> 150. One pair on common earlier
+  optimized background; not a new whole-solver timing for official patch.
+- Official transfer: extracted guard fixture 23 cases in each CPU,
+  OpenACC-macro and CUDA-macro build (69 total); no actual GPU execution.
+  Actual ordinary and instrumented independent C/Ni comparisons
+  48284511458 and original successful overlap coverage job 48166543079:
+  zero printed deltas, cache active on carbon, absent on finite-q Ni.
+  Spinor compatibility 48172461625 passed with cache disabled.
+- Source CCN of sternheimer_kernel 23->24, compiler branch proxy
+  108.31->112.15, line proxy 23.47->24.43. Separate helper CCN25,
+  line proxy25, compiler branch proxy74.88. Canonical CRAP1 unknown.
+  Existing source-level guard audit retained; no metric waiver.
+- Exact official source hashes and three-file regeneration checked.
+  The source generator reads one known source name on stdin; it cannot
+  open a caller-selected path. Prior tested production patch unchanged.
+  Final ordinary regression and supported-code QA gates run independently
+  of all other optimizations. No full YAG repeat for the previous
+  prototype measurement; official performance scope remains limited.

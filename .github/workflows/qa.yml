@@ -49,6 +49,19 @@ jobs:
             python -B research/dvanqq/pulay/make_factor_patch.py < "$out/pulay-source.f90" > "$out/pulay.patch"
             cmp "$out/pulay.patch" research/dvanqq/upstream/pulay-factor.patch
           fi
+          if [ -f research/dvanqq/overlap/test_patch.py ]; then
+            rev="$(cat research/dvanqq/upstream/revision.txt)"
+            root="$out/overlap-source"
+            mkdir -p "$root/LR_Modules" "$root/PHonon/PH"
+            for file in LR_Modules/ch_psi_all.f90 LR_Modules/response_kernels.f90 PHonon/PH/print_clock_ph.f90; do
+              curl -fsSL --retry 2 --max-time 45 "https://gitlab.com/QEF/q-e/-/raw/$rev/$file" > "$root/$file"
+            done
+            python -B -m coverage run --append --rcfile=QA/coverage.ini research/dvanqq/overlap/test_patch.py "$root/LR_Modules"
+            for file in LR_Modules/ch_psi_all.f90 LR_Modules/response_kernels.f90 PHonon/PH/print_clock_ph.f90; do
+              python -B research/dvanqq/overlap/make_patch.py "$(basename "$file" .f90)" < "$root/$file"
+            done > "$out/overlap.patch"
+            cmp "$out/overlap.patch" research/dvanqq/upstream/overlap.patch
+          fi
           python -m coverage json --rcfile=QA/coverage.ini -o "$out/coverage.json"
           python -m coverage xml --rcfile=QA/coverage.ini -o "$out/coverage.xml"
           python tools/research/python_crap.py < "$out/coverage.json" > "$out/crap.json"
