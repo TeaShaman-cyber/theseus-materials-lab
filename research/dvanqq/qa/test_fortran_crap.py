@@ -64,6 +64,38 @@ class ScoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unmatched gcov procedure"):
             measure([f], {"files": [g]}, path, "prepare_overlap_cache")
 
+    def test_distinct_coverage_views(self):
+        path = "PHonon/PH/dvanqq.f90"
+        name = "dvanqq_"
+        source = "subroutine dvanqq\nallocate(a(1))\nif (x) a=0\ndeallocate(a)\nend subroutine\n"
+        rows = [
+            {"line_number": 2, "count": 1, "function_name": name,
+             "branches": [{"count": 1}, {"count": 0}]},
+            {"line_number": 3, "count": 1, "function_name": name,
+             "branches": [{"count": 1}, {"count": 1}, {"count": 0, "throw": True}]},
+            {"line_number": 4, "count": 0, "function_name": name,
+             "branches": [{"count": 0}, {"count": 0}]},
+            {"line_number": 5, "count": 1, "function_name": name,
+             "branches": [{"count": 1}, {"count": 0}]},
+            {"line_number": 3, "count": 0, "function_name": name, "branches": []},
+        ]
+        fn = {"name": name, "start_line": 1, "end_line": 5, "execution_count": 1}
+        f = SimpleNamespace(name="dvanqq", start_line=1, end_line=5, cyclomatic_complexity=4)
+        g = {"file": path, "functions": [fn], "lines": rows}
+        r = measure([f], {"files": [g]}, path, "dvanqq", source_text=source)
+        self.assertEqual(r["crap"], r["crap_compiler_branch"])
+        self.assertEqual(r["branches_total"], 8)
+        self.assertEqual(r["branches_covered"], 4)
+        self.assertEqual((r["lines_covered"], r["lines_total"]), (3, 4))
+        self.assertEqual(r["crap_line"], 4.25)
+        self.assertEqual(r["memory_lifecycle_line_branches"], {"covered": 2, "total": 6})
+        self.assertIsNone(r["basis_path_coverage"])
+        self.assertIsNone(r["crap1"])
+        self.assertIsNone(r["source_decision_coverage"])
+        rows[0]["line_number"] = 99
+        with self.assertRaisesRegex(ValueError, "source line"):
+            measure([f], {"files": [g]}, path, "dvanqq", source_text=source)
+
     def test_partial(self):
         self.assertEqual(score(4, [1, 0]), (0.5, 6.0))
 

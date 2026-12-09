@@ -50,3 +50,88 @@ attribution, review and current-revision gates remain explicit.
 The Pulay patch in this directory is the earlier cache-only candidate,
 not the newer factorized implementation; overlap has not yet been
 rebased and qualified against official GitLab develop.
+## Maintainability evidence: distinguish CRAP from its compiler proxies
+
+The original Savoia/Evans CRAP1 (2007) uses basis-path coverage.
+Our Fortran adapter pairs Lizard source CCN with GCC compiler-branch
+coverage; that is an advisory proxy, not a basis-path measurement.
+Reference: https://www.artima.com/weblogs/viewpost.jsp?thread=210575
+and https://testing.googleblog.com/2011/02/this-code-is-crap.html .
+GCC branch attribution caveats:
+https://gcc.gnu.org/onlinedocs/gcc-13.2.0/gcc/Invoking-Gcov.html .
+
+Keep the original coverage/crap fields and raw source/gcov hashes.
+The report additionally names crap_compiler_branch, line_coverage,
+crap_line, unique reported line counts, and the branch counts on
+source lines starting with allocate/deallocate/end subroutine.
+The last category is line attribution only, not a classification of
+compiler-generated or infeasible CFG edges. No edges are removed.
+Canonical CRAP1, basis-path coverage and source-decision coverage
+are unknown (null), not zero. Line-based CRAP is sensitivity evidence,
+not a replacement gate. Compare like procedures with the same test
+scope and toolchain. Investigate actual source decisions, memory bounds,
+allocation/lifetime, concurrency, numerical contracts and physical
+fallbacks. Do not introduce needless recovery code or split routines
+only to improve a metric. No Sonar gate or numerical tolerance is relaxed.
+
+Replay of dvanqq official coverage artifact 48164820720:
+CCN 49 -> 57; compiler branches 215/372 -> 303/530;
+compiler branch proxy 229.4938 -> 312.2699; line hits
+116/137 -> 146/166; line proxy 57.6475 -> 62.6822;
+memory-lifecycle-line branches 101/202 -> 164/328.
+The 126 of 158 extra branch records associated with these source
+lines are evidence of denominator confounding, not proof that all
+these edges are compiler-only. Review the real source complexity.
+
+## dvanqq final review: exact standalone patch
+
+Production patch SHA256 06860fe5bbd2232e06d58075b1e813d8e92731409e7c80cb6bbc85ed62f0cfa0.
+Official develop 209587e2908406990d24ba7b706f5ce3988827cd;
+source identity unchanged across the following experiments. Preserve
+the original spin-dependent int1/int4 contraction, MPI reduction and
+symmetry handling. For int2/int5, pack nine Cartesian monomials times
+conjugated atom-local potential/phase into A, pack augmentation Q times
+partner phase into B, and accumulate A B using ZGEMM('N','N').
+Groups of four projector pairs share A; G tiles contain at most 256
+vectors. Tail groups/tiles, empty local dimensions and species subsets
+are covered. No conjugate transpose is implied by the pre-conjugated A.
+Packing loops write disjoint rows/columns per OpenMP iteration;
+ZGEMM runs after each parallel region. All new arrays are local and
+deallocated per species, no persistent cache. Floating-point addition
+is reordered; exact algebra is not a bitwise or universal FP64 proof.
+GPU and arbitrary extreme dimensions are not established.
+
+Evidence (immutable revisions and archived CI logs):
+- 48164241227 and 48164820720: actual original vs candidate extracted
+  kernel; 9 cases each OMP1/2, largest 10.6–12.7x across repeated runs.
+- 48165658766: independent binary128 witnesses for int1/2/4/5,
+  1512 sampled values across the two thread counts, max scaled
+  error 4.49731e-16; three compiled wrong conjugation/phase/sign
+  mutants rejected numerically.
+- 48164820720: separate normal and instrumented complete official
+  QE C USPP Gamma / Ni PAW finite-q physical controls, zero printed deltas.
+- 48172461625: Ni noncollinear/SOC physical regression, three
+  frequencies and 109 matrix values unchanged at printed precision.
+- 48188218721, head 1eb52f2896701bd1c569ef0f14ef8d22e8a8cec5:
+  matched 80-atom YAG, pristine official vs patch alone, identical
+  common diagnostic exit after dvanqq before drho. 2866.84 -> 446.85 s
+  (6.415665x, one paired run); both exit0 with one completion marker,
+  no remaining observed ranks. Common diagnostic patches identical.
+  This is the completed stage, NOT full DFPT or dielectric convergence.
+  Sampled rank RSS sum 2546832 -> 2618728 KiB (+2.82%), may double-count
+  shared pages; max sampled rank RSS 637136 -> 654944 KiB. No exact peak
+  or universal memory bound asserted.
+- Source CCN 49 -> 57, compiler branch proxy 229.49 -> 312.27,
+  line proxy 57.65 -> 62.68; canonical CRAP1 unknown. Compiler branch
+  attribution and source-level risk audit in issue #24. Do not waive
+  complexity review or alter solver merely to improve proxy.
+- Illustrative scratch at nat_l80, nb48, local G49204, nh18, group4,
+  tile256: 11.68 MiB new explicit arrays per rank, net 10.93 MiB
+  after removing sk, excluding implicit temporaries/allocator overhead.
+
+The diagnostic runner and its 3 tests remain at the stage benchmark
+revision above rather than duplicating a long run in final-review CI.
+The separate research branches retain original logs and provenance.
+Final review PR measures supported Python QA code; Fortran is assessed
+through the native builds, numerical witnesses, mutation and source
+audit. No change to production patch or numerical tolerance.
