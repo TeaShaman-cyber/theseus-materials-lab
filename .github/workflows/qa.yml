@@ -38,7 +38,7 @@ jobs:
           python -m coverage report --rcfile=QA/coverage.ini --fail-under=90
           if [ -f research/dvanqq/incdrhous/test_native_quad.py ]; then
             python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements/ci-fortran-qa.txt
-            for testfile in research/dvanqq/incdrhous/test_native_quad.py research/dvanqq/qa/test_fortran_crap.py research/dvanqq/qa/test_fortran_cli.py; do
+            for testfile in research/dvanqq/incdrhous/test_native_quad.py research/dvanqq/qa/test_fortran_crap.py research/dvanqq/qa/test_fortran_cli.py research/dvanqq/groups/test_upstream_native.py research/dvanqq/groups/test_quad_native.py; do
               python -B -m coverage run --append --rcfile=QA/coverage.ini "$testfile"
             done
           fi
