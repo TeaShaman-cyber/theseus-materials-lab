@@ -1,0 +1,79 @@
+name: QANT C API pooling numerical study
+on:
+  push:
+    branches: ['research/33-pooling-numeric']
+    paths: ['.github/workflows/qant-c-pooling.yml', 'research/qant/pooling/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Pinned source and published CPU package
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-c-evidence"
+          mkdir -p "$out" "$RUNNER_TEMP/qant-deb"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          git rev-parse HEAD > "$out/research-revision.txt"
+          bash "$run" "$out/clone.log" 5m git clone --no-checkout https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit.git "$RUNNER_TEMP/qant-src"
+          cd "$RUNNER_TEMP/qant-src"
+          git checkout --detach 71d7cefe2882a75a953c39b7bb84a878455d779e
+          test "$(git rev-parse HEAD)" = 71d7cefe2882a75a953c39b7bb84a878455d779e
+          git rev-parse HEAD > "$out/sdk-revision.txt"
+          bash "$run" "$out/submodules.log" 5m git submodule update --init --recursive
+          git submodule status --recursive > "$out/submodules.txt"
+          cp environment.yml "$GITHUB_WORKSPACE/qant-c-environment.yml"
+          sha256sum environment.yml "$GITHUB_WORKSPACE/qant-c-environment.yml" > "$out/environment-sha256.txt"
+          bash "$run" "$out/apt.log" 8m sudo apt-get install -y -qq gcc-13 g++-13 clang-format-19
+          url=https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit/releases/download/v2.5.1/qant-native-computing-toolkit-deb-cpu-backend-v2.5.1.zip
+          bash "$run" "$out/download.log" 5m curl -fLS --retry 2 "$url" -o "$RUNNER_TEMP/qant-deb.zip"
+          echo "dc22483849c54c30881122d4863ffc0ec908b6feaf5c3a66ef761f5d3ddb3520  $RUNNER_TEMP/qant-deb.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/qant-deb.zip" -d "$RUNNER_TEMP/qant-deb"
+          mapfile -t debs < <(find "$RUNNER_TEMP/qant-deb" -type f -name '*.deb' | grep -E 'amd64|x86_64')
+          test "${#debs[@]}" -eq 1
+          sha256sum "${debs[0]}" > "$out/deb-sha256.txt"
+          bash "$run" "$out/install-deb.log" 5m sudo apt-get install -y "${debs[0]}"
+          dpkg-query -W qant-native-computing-toolkit > "$out/installed-deb.txt"
+      - uses: conda-incubator/setup-miniconda@8ee1f361103df19b6f8c8655fd3967a8ecb162d5
+        with:
+          channels: conda-forge
+          auto-update-conda: true
+          environment-file: qant-c-environment.yml
+          activate-environment: qant-toolkit-dev
+          miniforge-version: latest
+
+
+      - name: Numeric C API tests against released CPU package
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-c-evidence"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          export CC=gcc-13 CXX=g++-13
+          cd "$RUNNER_TEMP/qant-src"
+          conda list --explicit > "$out/conda-lock.txt"
+          sed -i '/#include <string>/a #include <vector>' tests_C/unit_tests/test.cpp
+          cat "$GITHUB_WORKSPACE/research/qant/pooling/c_regression.inc" >> tests_C/unit_tests/test.cpp
+          bash "$run" "$out/format.log" 2m clang-format-19 --dry-run --Werror tests_C/unit_tests/test.cpp
+          git diff -- tests_C/unit_tests/test.cpp > "$out/test.patch"
+          cd tests_C/unit_tests
+          bash "$run" "$out/c-unit.log" 15m bash run_tests.sh -E logging
+          grep -q '0 tests failed out of 38' "$out/c-unit.log"
+          ldd build/tests > "$out/release-ldd.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qant-c-pooling-${{ github.run_id }}
+          path: ${{ runner.temp }}/qant-c-evidence/
+          retention-days: 7
