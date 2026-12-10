@@ -12,6 +12,7 @@ import numpy as np
 from dft90_native16 import DFT16, pruned_local_operator
 from fftw_baseline import PlannedLocal
 from fftw_sticks import PlannedSticks
+from preplanned_native16 import CompactPlan, PrunedPlan
 from gamma_packing import compact_balanced_pair, reflection_indices
 from projected import apply_projected, basis, crop_spectrum
 from refinement import norm
@@ -25,6 +26,7 @@ def main():
     p.add_argument('scf',type=Path)
     p.add_argument('qe_log',type=Path)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--preplanned',action='store_true')
     args=p.parse_args()
     v,info=load_plot(args.plot)
     if v.shape!=(128,)*3 or info['nat']!=80 or info['ecutwfc']!=50:
@@ -79,29 +81,46 @@ def main():
         result['stick_counts']=sticks.line_counts
         result['planning_seconds']={'dense':dense.planning_seconds,'sticks':sticks.planning_seconds}
         arms={'dense_fftw':dense,'stick_fftw':sticks,'native16_fp32':sdk}
+        if args.preplanned:
+            plans={}
+            for name,fn in [('planned_sdk',backend),('planned_digital',np.fft.fft),('planned_identity',lambda a:a)]:
+                start=time.perf_counter()
+                plans[name]=PrunedPlan(w,m,DFT16(fn,digital_dtype=np.complex64))
+                result['planning_seconds'][name]=time.perf_counter()-start
+            for name,fn in [('compact_sdk',backend),('compact_digital',np.fft.fft),('compact_identity',lambda a:a)]:
+                start=time.perf_counter()
+                plans[name]=CompactPlan(w,m,DFT16(fn,digital_dtype=np.complex64))
+                result['planning_seconds'][name]=time.perf_counter()-start
+            arms.update(plans)
         for name,f in arms.items():
             a,b=compact_balanced_pair(x,y,f,j)
             err=[norm(z-r)/norm(r) for z,r in zip((a,b),refs)]
-            if name!='native16_fp32' and max(err)>1e-12:
+            if name in ('dense_fftw','stick_fftw') and max(err)>1e-12:
                 raise AssertionError('exact baseline mismatch')
             result['results'][name]={'errors':err,'samples':[]}
         result['sdk_breakdown']=[]
+        result['planned_breakdown']=[]
+        result['compact_breakdown']=[]
         for rep in range(9):
             names=list(arms)
-            for name in names[rep%3:]+names[:rep%3]:
-                if name=='native16_fp32':
+            for name in names[rep%len(names):]+names[:rep%len(names)]:
+                if name in ('native16_fp32','planned_sdk','compact_sdk'):
                     for key in timings:
                         timings[key]=0.
                 start=time.perf_counter()
                 compact_balanced_pair(x,y,arms[name],j)
                 elapsed=time.perf_counter()-start
                 result['results'][name]['samples'].append(elapsed)
-                if name=='native16_fp32':
-                    result['sdk_breakdown'].append({**timings,'other':elapsed-sum(timings.values()),'total':elapsed})
+                if name in ('native16_fp32','planned_sdk','compact_sdk'):
+                    result[{'native16_fp32':'sdk_breakdown','planned_sdk':'planned_breakdown','compact_sdk':'compact_breakdown'}[name]].append({**timings,'other':elapsed-sum(timings.values()),'total':elapsed})
         for name,row in result['results'].items():
             row['median']=statistics.median(row['samples'])
             row['min']=min(row['samples']);row['max']=max(row['samples'])
         result['sdk_breakdown_median']={k:statistics.median(r[k] for r in result['sdk_breakdown']) for k in result['sdk_breakdown'][0]}
+        if args.preplanned:
+            result['planned_breakdown_median']={k:statistics.median(r[k] for r in result['planned_breakdown']) for k in result['planned_breakdown'][0]}
+            result['compact_breakdown_median']={k:statistics.median(r[k] for r in result['compact_breakdown']) for k in result['compact_breakdown'][0]}
+            result['planned_counts']={k:[p.prime.op.transforms//10,p.prime.op.batches//10] for k,p in plans.items()}
         result['native16_per_operator']=op.transforms//10
         result['native_batches_per_operator']=op.batches//10
     args.output.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
