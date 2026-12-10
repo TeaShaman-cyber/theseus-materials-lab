@@ -30,3 +30,12 @@ class BlockTests(unittest.TestCase):
     def test_reject_indefinite(self):
         with self.assertRaises(ValueError):
             BlockPlan(np.array([[[-4.,4.]]]),np.ones((1,1,2),bool),np.ones(2),2)
+
+    def test_displacement_partition(self):
+        rng=np.random.default_rng(55)
+        m=rng.random((8,8,8))>.3
+        d=np.linspace(2,5,m.sum())
+        r=rng.normal(size=m.sum())+1j
+        p=BlockPlan(np.zeros(m.shape),m,d,2,displacement=(2,2,-2))
+        np.testing.assert_array_equal(np.sort(p.ids[p.valid]),np.arange(m.sum()))
+        np.testing.assert_allclose(p.apply(r,'circulant',np.fft.fft),r/d,atol=1e-12)

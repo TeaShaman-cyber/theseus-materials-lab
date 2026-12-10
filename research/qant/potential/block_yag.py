@@ -23,6 +23,7 @@ def main():
     p.add_argument('plot',type=Path)
     p.add_argument('scf',type=Path)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--strong-mode',action='store_true')
     args=p.parse_args()
     v,info=load_plot(args.plot)
     if v.shape!=(128,)*3 or info['nat']!=80 or info['ecutwfc']!=50:
@@ -36,6 +37,11 @@ def main():
     c=crop_spectrum(np.fft.fftn(v)/v.size,90)
     vs=(np.fft.ifftn(c)*c.size).real
     w=vs-vs.mean()
+    wc=np.fft.fftn(w)/w.size
+    wc[0,0,0]=0
+    top=np.array(np.unravel_index(np.argmax(np.abs(wc)),wc.shape))
+    step=tuple(int(x) for x in (top+45)%90-45) if args.strong_mode else None
+    axis_energy=sum(np.sum(np.abs(wc[tuple(slice(None) if j==i else 0 for j in range(3))])**2) for i in range(3))/np.sum(np.abs(wc)**2)
     devices=generic.get_available_npus()
     if m.sum()!=34881 or not devices or not all('cpu_backend' in name for _,name in devices):
         raise ValueError('unexpected basis or non-CPU device')
@@ -44,7 +50,7 @@ def main():
         return a
     def sdk(a):
         return native.dft(np.ascontiguousarray(a,dtype=md.bcomplex32)).astype(complex)
-    result={'sdk':__version__,'devices':devices,'seed':3335,'potential_sha256':hashlib.sha256(args.plot.read_bytes()).hexdigest(),'basis':int(m.sum()),'cases':{}}
+    result={'sdk':__version__,'devices':devices,'seed':3335,'potential_sha256':hashlib.sha256(args.plot.read_bytes()).hexdigest(),'basis':int(m.sum()),'axis_energy_fraction':float(axis_energy),'displacement':step,'cases':{}}
     with PlannedLocal(w,m,2) as fftw:
         for case in ('equal','imbalanced'):
             shifts=[20.,20.] if case=='equal' else [20.,40.]
@@ -67,7 +73,7 @@ def main():
                     local={i:fftw(x) for i,x in active.items()}
                 return {i:d[i]*x+local[i] for i,x in active.items()}
             start=time.perf_counter()
-            plans=[BlockPlan(w,m,d[i],2) for i in range(2)]
+            plans=[BlockPlan(w,m,d[i],2,displacement=step) for i in range(2)]
             setup=time.perf_counter()-start
             res={'setup_seconds':setup,'blocks':[p.blocks for p in plans],'min_block_eigenvalue':[p.min_eigenvalue for p in plans],'spectral_range':[[float(p.spectral.min()),float(p.spectral.max())] for p in plans],'arms':{}}
             def check(rows):

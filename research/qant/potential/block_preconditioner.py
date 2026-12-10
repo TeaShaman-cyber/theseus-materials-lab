@@ -3,17 +3,37 @@ import numpy as np
 
 
 class BlockPlan:
-    def __init__(self,w,mask,d,axis):
+    def __init__(self,w,mask,d,axis,displacement=None):
         if w.shape!=mask.shape or mask.dtype!=bool or d.shape!=(mask.sum(),) or np.any(d<=0):
             raise ValueError('invalid support or diagonal')
         self.size=len(d)
         self.scale=1/np.sqrt(d)
         g=np.array(np.nonzero(mask)).T
-        other=[a for a in range(mask.ndim) if a!=axis]
-        signed=(g[:,axis]+mask.shape[axis]//2)%mask.shape[axis]-mask.shape[axis]//2
-        order=np.lexsort((signed,*(g[:,a] for a in reversed(other))))
-        split=np.flatnonzero(np.any(np.diff(g[order][:,other],axis=0)!=0,axis=1))+1
-        groups=[s[i:i+16] for s in np.split(order,split) for i in range(0,len(s),16)]
+        if displacement is None:
+            other=[a for a in range(mask.ndim) if a!=axis]
+            signed=(g[:,axis]+mask.shape[axis]//2)%mask.shape[axis]-mask.shape[axis]//2
+            order=np.lexsort((signed,*(g[:,a] for a in reversed(other))))
+            split=np.flatnonzero(np.any(np.diff(g[order][:,other],axis=0)!=0,axis=1))+1
+            paths=np.split(order,split)
+        else:
+            step=np.asarray(displacement,dtype=int)
+            if step.shape!=(mask.ndim,) or not np.any(step%mask.shape):
+                raise ValueError('invalid displacement')
+            lookup=np.full(mask.shape,-1,dtype=int)
+            lookup[mask]=np.arange(self.size)
+            next_ids=lookup[tuple(((g+step)%mask.shape).T)]
+            prev_ids=lookup[tuple(((g-step)%mask.shape).T)]
+            seen=np.zeros(self.size,bool)
+            paths=[]
+            for i in np.concatenate((np.flatnonzero(prev_ids<0),np.arange(self.size))):
+                path=[]
+                while i>=0 and not seen[i]:
+                    seen[i]=True
+                    path.append(i)
+                    i=next_ids[i]
+                if path:
+                    paths.append(np.array(path,dtype=int))
+        groups=[s[i:i+16] for s in paths for i in range(0,len(s),16)]
         self.blocks=len(groups)
         self.ids=np.full((self.blocks,16),self.size,dtype=int)
         h=np.fft.fftn(w)/w.size
