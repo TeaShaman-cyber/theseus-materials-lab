@@ -1,0 +1,153 @@
+"""DFT90 with only DFT16 accelerator calls; digital intermediates in FP64."""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from dft16_symmetry import clip_parity_norms, error_summary
+
+
+class DFT16:
+    def __init__(self, backend, clip=False):
+        self.backend=backend
+        self.clip=clip
+        self.transforms=0
+        self.batches=0
+        self.changed=0
+
+    def __call__(self,x):
+        if x.shape[-1]!=16:
+            raise ValueError('only DFT16 is native')
+        x=np.asarray(x,dtype=np.complex128)
+        flat=x.reshape(-1,16)
+        y=np.asarray(self.backend(flat),dtype=np.complex128).reshape(x.shape)
+        self.transforms+=len(flat)
+        self.batches+=1
+        if self.clip:
+            y,changed=clip_parity_norms(x,y)
+            self.changed+=int(changed.sum())
+        return y
+
+
+def mixed_fft(x,a,b,first,second):
+    z=x.reshape(x.shape[:-1]+(a,b))
+    z=np.swapaxes(first(np.swapaxes(z,-1,-2)),-1,-2)
+    z=z*np.exp(-2j*np.pi*np.arange(a)[:,None]*np.arange(b)/(a*b))
+    return np.swapaxes(second(z),-1,-2).reshape(x.shape)
+
+
+class FFTPlan:
+    def __init__(self,n,op):
+        if n not in (16,256):
+            raise ValueError('unsupported radix16 length')
+        self.n=n
+        self.op=op
+
+    def fft(self,x):
+        if x.shape[-1]!=self.n:
+            raise ValueError('plan length mismatch')
+        if self.n==16:
+            return self.op(x)
+        return mixed_fft(x,16,16,self.op,self.op)
+
+    def ifft(self,x):
+        return self.fft(x.conj()).conj()/self.n
+
+
+def bluestein(x,plan):
+    n=x.shape[-1]
+    m=plan.n
+    if m<2*n-1:
+        raise ValueError('convolution length too small')
+    j=np.arange(n)
+    chirp=np.exp(-1j*np.pi*j*j/n)
+    h=np.zeros(m,complex)
+    h[:n]=chirp.conj()
+    h[-(n-1):]=chirp[1:][::-1].conj()
+    a=np.zeros(x.shape[:-1]+(m,),complex)
+    a[...,:n]=x*chirp
+    # Fixed kernel may be computed and cached in digital FP64, outside the accelerator.
+    return plan.ifft(plan.fft(a)*np.fft.fft(h))[...,:n]*chirp
+
+
+def transform90(x,op,method):
+    if x.shape[-1]!=90:
+        raise ValueError('DFT90 input required')
+    if method=='bluestein':
+        return bluestein(x,FFTPlan(256,op))
+    if method=='hybrid6':
+        return mixed_fft(x,6,15,lambda z:bluestein(z,FFTPlan(16,op)),np.fft.fft)
+    raise ValueError('unknown method')
+
+
+def transform_axis(x,axis,op,method,inverse=False,batch_rows=512):
+    """Unitary axis transform in bounded row batches, no grid padding."""
+    moved=np.moveaxis(x,axis,-1)
+    if moved.shape[-1]!=90 or batch_rows<=0:
+        raise ValueError('DFT90 and positive batch size required')
+    rows=moved.reshape(-1,90)
+    out=np.empty(rows.shape,complex)
+    for i in range(0,len(rows),batch_rows):
+        block=rows[i:i+batch_rows]
+        if inverse:
+            out[i:i+batch_rows]=transform90(block.conj(),op,method).conj()/np.sqrt(90)
+        else:
+            out[i:i+batch_rows]=transform90(block,op,method)/np.sqrt(90)
+    return np.moveaxis(out.reshape(moved.shape),-1,axis)
+
+
+def main():
+    import ml_dtypes as md
+    from qant_native_computing_toolkit import __version__, generic, native
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--output',type=Path,required=True)
+    args=p.parse_args()
+    devices=generic.get_available_npus()
+    if not devices or not all('cpu_backend' in name for _,name in devices):
+        raise ValueError('CPU only')
+    def sdk(x):
+        return native.dft(np.ascontiguousarray(x,dtype=md.bcomplex32)).astype(np.complex128)
+    rng=np.random.default_rng(3337)
+    n=256
+    z=rng.normal(size=(n,90))+1j*rng.normal(size=(n,90))
+    mode=np.exp(2j*np.pi*rng.integers(0,90,size=(n,1))*np.arange(90)/90)
+    sparse=z*(rng.random(z.shape)<.1)
+    sparse[:,0]=z[:,0]
+    populations={'gaussian':z,'decaying':z/(1+np.arange(90))**2,'sparse':sparse,
+                 'single_mode':mode,'weak_modes':mode+1e-3*z}
+    result={'sdk':__version__,'devices':devices,'seed':3337,'n_per_population':n,'numpy':np.__version__,'ml_dtypes':md.__version__,'results':{}}
+    for name,x in populations.items():
+        x=x/np.linalg.norm(x,axis=-1,keepdims=True)
+        ref=np.fft.fft(x)
+        row={'direct_sdk90':error_summary(sdk(x),ref)}
+        for method in ('bluestein','hybrid6'):
+            for model in ('exact','sdk','noise_1pct','gain_1pct','leakage_1pct'):
+                for clip in (False,True):
+                    if model=='exact' and clip:
+                        continue
+                    noise_rng=np.random.default_rng(3338)
+                    def backend(a,model=model,noise_rng=noise_rng):
+                        if model=='sdk':
+                            return sdk(a)
+                        y=np.fft.fft(a)
+                        if model=='noise_1pct':
+                            e=noise_rng.normal(size=y.shape)+1j*noise_rng.normal(size=y.shape)
+                            return y+.01*np.linalg.norm(y,axis=-1,keepdims=True)*e/np.linalg.norm(e,axis=-1,keepdims=True)
+                        if model=='gain_1pct':
+                            return 1.01*y
+                        if model=='leakage_1pct':
+                            return y+.01*np.roll(y,1,axis=-1)
+                        return y
+                    op=DFT16(backend,clip)
+                    y=transform90(x,op,method)
+                    summary=error_summary(y,ref)
+                    if model=='exact' and summary['max']>1e-11:
+                        raise AssertionError('decomposition mismatch')
+                    row[f'{method}_{model}_{int(clip)}']={**summary,'native_transforms_per_input':op.transforms//n,'batch_calls':op.batches,'clipped_fraction':op.changed/op.transforms}
+        result['results'][name]=row
+        print(name,[(k,round(v['median']*100,5)) for k,v in row.items()],flush=True)
+    args.output.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
+
+
+if __name__=='__main__':
+    main()
