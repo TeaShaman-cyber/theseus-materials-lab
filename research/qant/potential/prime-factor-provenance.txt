@@ -1,0 +1,6 @@
+source_revision=b3d485ffbc375451e25743ffcabceac8ae8f7d60
+commands=PYTHONPATH=research/qant:research/qant/potential python research/qant/potential/dft90_yag.py total-potential.dat scf.in --factorization --output RESULT; python research/qant/potential/paired_yag.py total-potential.dat scf.in --case equal|imbalanced --compact --project-single --pair-fp64 --native16 --native-method pruned9 --output RESULT (same PYTHONPATH)
+runtime=existing SDK 2.5.1 CPU venv; RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1; same YAG input run48582831764; single-sample timings. No physical hardware.
+6c4c1987cd62e07998d6caaa86d4387b10a27b267eab8b6d6d96a464230ec3b3  research/qant/potential/prime-factor-yag-result.json
+512a36dcae57d3e920026f675efa4df9ec5ab9055064c2288937bde4f53e9175  research/qant/potential/pruned9-solver-equal-result.json
+87906746f8a21f36c5d58201767177a867f448b82242b0b92695e8f5d7ae6082  research/qant/potential/pruned9-solver-imbalanced-result.json

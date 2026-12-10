@@ -1,0 +1,85 @@
+{
+  "sdk": "2.5.1",
+  "devices": [
+    [
+      0,
+      "cpu_backend_0"
+    ],
+    [
+      1,
+      "cpu_backend_1"
+    ],
+    [
+      2,
+      "cpu_backend_2"
+    ],
+    [
+      10,
+      "cpu_backend_gen2p_10"
+    ],
+    [
+      11,
+      "cpu_backend_gen2p_11"
+    ],
+    [
+      12,
+      "cpu_backend_gen2p_12"
+    ]
+  ],
+  "seed": 3335,
+  "basis": 34881,
+  "ratio": 0.001,
+  "potential_sha256": "4a68439d72f92454ca0dad6b0357465ff94d7dc6b65cc8db63f29e5dd3254d92",
+  "results": {
+    "hybrid6_0": {
+      "seconds": 0.7074627999681979,
+      "relative_errors": [
+        0.007337466020955874,
+        0.007691711235433674
+      ],
+      "native16_transforms": 1458000,
+      "batches": 192,
+      "clipped_fraction": 0.0
+    },
+    "hybrid9_0": {
+      "seconds": 0.4761775769293308,
+      "relative_errors": [
+        0.007203747699706135,
+        0.007975856558868018
+      ],
+      "native16_transforms": 972000,
+      "batches": 192,
+      "clipped_fraction": 0.0
+    },
+    "prime9_0": {
+      "seconds": 0.49218392302282155,
+      "relative_errors": [
+        0.007534649197409359,
+        0.007704547508519859
+      ],
+      "native16_transforms": 972000,
+      "batches": 192,
+      "clipped_fraction": 0.0
+    },
+    "pruned6_0": {
+      "seconds": 0.3784431590465829,
+      "relative_errors": [
+        0.007337466020955874,
+        0.007691711235433674
+      ],
+      "native16_transforms": 816180,
+      "batches": 108,
+      "clipped_fraction": 0.0
+    },
+    "pruned9_0": {
+      "seconds": 0.28565197298303246,
+      "relative_errors": [
+        0.007534649197409359,
+        0.007704547508519859
+      ],
+      "native16_transforms": 544120,
+      "batches": 108,
+      "clipped_fraction": 0.0
+    }
+  }
+}
