@@ -59,7 +59,19 @@ def main():
     devices=generic.get_available_npus()
     if not devices or not all('cpu_backend' in name for _,name in devices):
         raise ValueError('CPU only')
-    op=DFT16(lambda a:native.dft(np.ascontiguousarray(a,dtype=md.bcomplex32)).astype(np.complex64),digital_dtype=np.complex64)
+    timings={'pack':0.,'native':0.,'decode':0.}
+    def backend(a):
+        start=time.perf_counter()
+        packed=np.ascontiguousarray(a,dtype=md.bcomplex32)
+        mid=time.perf_counter()
+        result=native.dft(packed)
+        done=time.perf_counter()
+        out=result.astype(np.complex64)
+        timings['pack']+=mid-start
+        timings['native']+=done-mid
+        timings['decode']+=time.perf_counter()-done
+        return out
+    op=DFT16(backend,digital_dtype=np.complex64)
     def sdk(z):
         return pruned_local_operator(lift(z),w,m,op,'prime9')[m]
     result={'sdk':__version__,'devices':devices,'seed':3335,'qe_log_sha256':hashlib.sha256(args.qe_log.read_bytes()).hexdigest(),'potential_sha256':hashlib.sha256(args.plot.read_bytes()).hexdigest(),'qe_logged_counts':counts,'basis':int(m.sum()),'threads':2,'results':{}}
@@ -73,15 +85,23 @@ def main():
             if name!='native16_fp32' and max(err)>1e-12:
                 raise AssertionError('exact baseline mismatch')
             result['results'][name]={'errors':err,'samples':[]}
+        result['sdk_breakdown']=[]
         for rep in range(9):
             names=list(arms)
             for name in names[rep%3:]+names[:rep%3]:
+                if name=='native16_fp32':
+                    for key in timings:
+                        timings[key]=0.
                 start=time.perf_counter()
                 compact_balanced_pair(x,y,arms[name],j)
-                result['results'][name]['samples'].append(time.perf_counter()-start)
+                elapsed=time.perf_counter()-start
+                result['results'][name]['samples'].append(elapsed)
+                if name=='native16_fp32':
+                    result['sdk_breakdown'].append({**timings,'other':elapsed-sum(timings.values()),'total':elapsed})
         for name,row in result['results'].items():
             row['median']=statistics.median(row['samples'])
             row['min']=min(row['samples']);row['max']=max(row['samples'])
+        result['sdk_breakdown_median']={k:statistics.median(r[k] for r in result['sdk_breakdown']) for k in result['sdk_breakdown'][0]}
         result['native16_per_operator']=op.transforms//10
         result['native_batches_per_operator']=op.batches//10
     args.output.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
