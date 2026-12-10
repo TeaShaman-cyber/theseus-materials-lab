@@ -41,6 +41,16 @@ def operator(x, potential, modes):
     return z
 
 
+def sparse_potential_reference(x):
+    """Exact algebraic stencil for the chosen three-harmonic potential only."""
+    return (
+        x
+        + .1 * (np.roll(x, 1, axis=0) + np.roll(x, -1, axis=0))
+        + .15 * (np.roll(x, 1, axis=1) + np.roll(x, -1, axis=1))
+        + .05j * (np.roll(x, 1, axis=2) - np.roll(x, -1, axis=2))
+    )
+
+
 def relative(y, ref):
     if y.shape != ref.shape or not np.isfinite(y).all():
         raise ValueError("invalid result")
@@ -82,6 +92,14 @@ def main():
                       "potential_range": [float(v.min()), float(v.max())],
                       "source": "synthetic input; QE log dimensions only"}), flush=True)
     ref = np.fft.fftn(v * np.fft.ifftn(x, norm="ortho"), norm="ortho")
+    start = time.perf_counter()
+    sparse = sparse_potential_reference(x)
+    elapsed = time.perf_counter() - start
+    sparse_error = relative(sparse, ref)
+    if sparse_error > 2e-14:
+        raise AssertionError(f"sparse Fourier identity mismatch: {sparse_error}")
+    print(json.dumps({"arm": "fp64_sparse_potential_reference", "relative_l2": sparse_error,
+                      "seconds_single_sample": elapsed}), flush=True)
     controls = {
         "fp64_separable": ("fp64",)*3,
         "quantized_io_all": ("quantized_io",)*3,
