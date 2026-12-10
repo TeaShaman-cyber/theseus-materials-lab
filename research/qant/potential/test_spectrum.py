@@ -33,6 +33,26 @@ class SpectrumTests(unittest.TestCase):
             self.assertLessEqual(row["operator_error_per_input_norm"], row["max_error"] + 1e-13)
             self.assertLess(row["imaginary_reconstruction_max"], 1e-14)
 
+    def test_energy_fraction_can_hide_local_error(self):
+        n = 32
+        t = 2*np.pi*np.arange(n)/n
+        v = 10*np.cos(t[:, None, None]) + np.zeros((n,)*3)
+        v[0, 0, 0] += 1
+        row = spectrum_report(v, [3])["rows"][0]
+        self.assertGreater(row["retained_centered_energy"], .999999)
+        self.assertGreater(row["max_error"], .99)
+        self.assertLess(row["rms_error"], .006)
+        c = np.fft.fftn(v)/v.size
+        kept = np.zeros_like(c)
+        for k in (0, 1, -1):
+            kept[k, 0, 0] = c[k, 0, 0]
+        delta = v - (np.fft.ifftn(kept)*v.size).real
+        localized = np.zeros_like(v, dtype=complex)
+        localized[np.unravel_index(np.argmax(np.abs(delta)), delta.shape)] = 1
+        psi = np.fft.fftn(localized, norm="ortho")
+        error = np.linalg.norm(np.fft.fftn(delta*np.fft.ifftn(psi, norm="ortho"), norm="ortho"))
+        self.assertAlmostEqual(error, row["max_error"], places=12)
+
 
 if __name__ == "__main__":
     unittest.main()

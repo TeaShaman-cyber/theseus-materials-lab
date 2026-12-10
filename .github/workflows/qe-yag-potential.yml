@@ -26,6 +26,7 @@ jobs:
           mkdir -p "$e"
           run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
           git rev-parse HEAD > "$e/research-revision.txt"
+          bash "$run" "$e/apt-update.log" 5m sudo apt-get update -qq
           bash "$run" "$e/apt.log" 8m sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
           dpkg-query -W gfortran libopenblas-dev libfftw3-dev libopenmpi-dev > "$e/packages.txt"
           git init -q "$out/qe"
