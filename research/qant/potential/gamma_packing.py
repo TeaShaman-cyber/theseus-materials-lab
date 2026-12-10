@@ -27,6 +27,38 @@ def balanced_pair(x,y,op):
     return u*a,v*b
 
 
+def reflection_indices(mask):
+    """Index of -G in compact Boolean-mask order; require reflection closure."""
+    if mask.dtype != bool or not mask.ndim:
+        raise ValueError('Boolean non-scalar mask required')
+    ids = np.flatnonzero(mask)
+    coords = np.unravel_index(ids,mask.shape)
+    reflected = np.ravel_multi_index(tuple((-c)%n for c,n in zip(coords,mask.shape)),mask.shape)
+    index = np.searchsorted(ids,reflected)
+    if np.any(index>=ids.size) or not np.array_equal(ids[index],reflected):
+        raise ValueError('basis is not closed under conjugate reflection')
+    return index
+
+
+def project_gamma(z,index):
+    """Orthogonal projection onto the real Gamma subspace."""
+    return (z+z[index].conj())/2
+
+
+def compact_split_pair(z,index):
+    reflected = z[index].conj()
+    return (z+reflected)/2,(z-reflected)/(2j)
+
+
+def compact_balanced_pair(x,y,op,index):
+    a,b = norm(x),norm(y)
+    if a==0 or b==0:
+        return (op(x/a)*a if a else np.zeros_like(x),
+                op(y/b)*b if b else np.zeros_like(y))
+    u,v = compact_split_pair(op(x/a+1j*y/b),index)
+    return u*a,v*b
+
+
 def packed_operator(x,v):
     from qant_native_computing_toolkit import native
     # F is the unnormalized negative-exponent DFT.

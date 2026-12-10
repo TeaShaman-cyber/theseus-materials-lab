@@ -55,23 +55,26 @@ def refine(b, apply, direction, diagonal, tol, maxiter):
                "fallbacks": fallbacks, "exact_calls": exact_calls, "history": history}
 
 
-def pcg(b, apply, d, tol, maxiter, recompute_each=False):
+def pcg_steps(b, d, tol, maxiter, recompute_each=False):
+    """Yield FP64 operator requests; return the independent PCG result."""
     x = np.zeros_like(b)
     r = b.copy()
     p = r/d
     rho = np.vdot(r,p).real
     scale = norm(b)
+    if scale == 0:
+        return x, {"converged": True, "iterations": 0, "exact_calls": 0, "history": [0.]}
     history = [1.]
     calls = 0
     for _ in range(maxiter):
-        ap = apply(p)
+        ap = yield p
         calls += 1
         alpha = rho/np.vdot(p,ap).real
         x += alpha*p
         r -= alpha*ap
         restart = False
         if recompute_each or norm(r)/scale <= tol:
-            r = b-apply(x)
+            r = b-(yield x)
             calls += 1
             if norm(r)/scale > tol and not recompute_each:
                 restart = True
@@ -84,6 +87,20 @@ def pcg(b, apply, d, tol, maxiter, recompute_each=False):
         rho = new_rho
     return x, {"converged": history[-1]<=tol, "iterations": len(history)-1,
                "exact_calls": calls, "history": history}
+
+
+def pcg(b, apply, d, tol, maxiter, recompute_each=False):
+    steps = pcg_steps(b,d,tol,maxiter,recompute_each)
+    try:
+        v = next(steps)
+    except StopIteration as done:
+        return done.value
+    while True:
+        av = apply(v)
+        try:
+            v = steps.send(av)
+        except StopIteration as done:
+            return done.value
 
 
 def main():

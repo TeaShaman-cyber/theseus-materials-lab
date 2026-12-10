@@ -10,8 +10,9 @@ def gap_update(g, alpha, ew, aex, er):
     return g + alpha*ew - aex - er
 
 
-def refine_reuse(b, apply, direction, diagonal, tol, maxiter, operator_norm,
-                 safety=256.):
+def refine_reuse_steps(b, apply, diagonal, tol, maxiter, operator_norm,
+                       safety=256.):
+    """Yield residuals for external direction evaluation; return solution/report."""
     x = np.zeros_like(b)
     r = b.copy()
     scale = norm(b)
@@ -58,7 +59,7 @@ def refine_reuse(b, apply, direction, diagonal, tol, maxiter, operator_norm,
                 return y,s,budget,False
             return None
 
-        z = direction(r)
+        z = yield r
         candidate = trial(z)
         if candidate is None:
             rejected += 1
@@ -110,3 +111,18 @@ def refine_reuse(b, apply, direction, diagonal, tol, maxiter, operator_norm,
                "history": history, "heuristic_gap_history": gaps,
                "observed_refresh_discrepancies": observed_gaps,
                "verified_residual": value, "gap_certified": False}
+
+
+def refine_reuse(b, apply, direction, diagonal, tol, maxiter, operator_norm,
+                 safety=256.):
+    steps = refine_reuse_steps(b, apply, diagonal, tol, maxiter, operator_norm, safety)
+    try:
+        r = next(steps)
+    except StopIteration as done:
+        return done.value
+    while True:
+        z = direction(r)
+        try:
+            r = steps.send(z)
+        except StopIteration as done:
+            return done.value
