@@ -1,0 +1,7 @@
+global_and_calibration_source=5648bb9f6a8cbb86e7ad8e237e81c0fcb72c46f9
+solver_source=e9a9676e8fe9366c9d32b80b5e8fcc8264576000
+commands=PYTHONPATH=research/qant:research/qant/potential python research/qant/potential/dft90_yag.py total-potential.dat scf.in --global-correction --output RESULT; python research/qant/potential/dft16_calibration.py --output RESULT; python research/qant/potential/paired_yag.py total-potential.dat scf.in --case imbalanced --compact --project-single --pair-fp64 --native16 --output RESULT (same PYTHONPATH)
+runtime=existing SDK 2.5.1 CPU venv; RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1. Single-sample timings, no hardware performance. YAG input same as run48582831764.
+88b79df52e278442e81c90f4fc100f65060a8b6a2ac8b1b51c81d20e35c5de3b  research/qant/potential/global-spectral-yag-result.json
+1455abbe6e3d79f2664abd3d9df20545e920eee4b9b59acc6439b8744dc9ad71  research/qant/potential/dft16-calibration-result.json
+f1c723cd5bfaffd5fa1bc226215ee1b6cf08074c5bb885b3a10c099e133409a8  research/qant/potential/native16-solver-imbalanced-result.json

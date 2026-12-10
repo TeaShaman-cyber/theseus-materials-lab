@@ -1,0 +1,103 @@
+{
+  "sdk": "2.5.1",
+  "devices": [
+    [
+      0,
+      "cpu_backend_0"
+    ],
+    [
+      1,
+      "cpu_backend_1"
+    ],
+    [
+      2,
+      "cpu_backend_2"
+    ],
+    [
+      10,
+      "cpu_backend_gen2p_10"
+    ],
+    [
+      11,
+      "cpu_backend_gen2p_11"
+    ],
+    [
+      12,
+      "cpu_backend_gen2p_12"
+    ]
+  ],
+  "seed": 3335,
+  "basis": 34881,
+  "ratio": 0.001,
+  "potential_sha256": "4a68439d72f92454ca0dad6b0357465ff94d7dc6b65cc8db63f29e5dd3254d92",
+  "results": {
+    "hybrid6_0": {
+      "seconds": 0.810701507027261,
+      "relative_errors": [
+        0.007337466020955874,
+        0.007691711235433674
+      ],
+      "native16_transforms": 1458000,
+      "batches": 192,
+      "clipped_fraction": 0.0,
+      "global_corrections": {
+        "1": {
+          "selected": 1,
+          "relative_errors": [
+            0.007336423976032964,
+            0.007691604649213535
+          ],
+          "setup_seconds": 0.06892162899021059,
+          "apply_seconds": 0.0003282999387010932,
+          "row_bytes": 558096,
+          "error_energy_removed": [
+            0.00028401383417275827,
+            2.771437418258582e-05
+          ]
+        },
+        "9": {
+          "selected": 9,
+          "relative_errors": [
+            0.007325985318157711,
+            0.007688163512016432
+          ],
+          "setup_seconds": 0.03718075098004192,
+          "apply_seconds": 0.0006114799762144685,
+          "row_bytes": 5022864,
+          "error_energy_removed": [
+            0.003126889042545433,
+            0.0009222668748319895
+          ]
+        },
+        "33": {
+          "selected": 33,
+          "relative_errors": [
+            0.007301625908843555,
+            0.007681478988624757
+          ],
+          "setup_seconds": 0.07394369109533727,
+          "apply_seconds": 0.004225287004373968,
+          "row_bytes": 18417168,
+          "error_energy_removed": [
+            0.009745212001811665,
+            0.0026588207854766344
+          ]
+        },
+        "129": {
+          "selected": 129,
+          "relative_errors": [
+            0.007175984415095941,
+            0.007652399606434728
+          ],
+          "setup_seconds": 0.1515603360021487,
+          "apply_seconds": 0.009781711036339402,
+          "row_bytes": 71994384,
+          "error_energy_removed": [
+            0.04353128903842718,
+            0.010195694751885642
+          ]
+        }
+      }
+    }
+  }
+}
