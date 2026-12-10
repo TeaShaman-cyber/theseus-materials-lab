@@ -81,3 +81,30 @@ class DFT90Tests(unittest.TestCase):
         self.assertEqual(op.transforms,2*(9+90)*20)
         with self.assertRaises(ValueError):
             pruned_local_operator(x+1,v,m,op,'prime9')
+
+    def test_fp32_pruned_pipeline(self):
+        from dft90_native16 import pruned_local_operator
+        rng=np.random.default_rng(47)
+        x=np.zeros((90,90),complex); m=np.zeros(x.shape,bool); m[:7,:9]=True
+        x[m]=rng.normal(size=m.sum())+1j*rng.normal(size=m.sum())
+        v=rng.normal(size=x.shape)
+        def native(z):
+            self.assertEqual(z.dtype,np.complex64)
+            return np.fft.fft(z)
+        op=DFT16(native,digital_dtype=np.complex64)
+        y=pruned_local_operator(x,v,m,op,'prime9')
+        expected=np.fft.fftn(v*np.fft.ifftn(x,norm='ortho'),norm='ortho')*m
+        self.assertEqual(y.dtype,np.complex64)
+        self.assertLess(np.linalg.norm(y-expected)/np.linalg.norm(expected),2e-6)
+        self.assertEqual(op.transforms,2*(9+90)*20)
+
+    def test_digital_precision_contract(self):
+        for dtype in (np.complex64,np.complex128):
+            op=DFT16(np.fft.fft,digital_dtype=dtype)
+            x=np.eye(90,dtype=complex)
+            for method in ('hybrid6','hybrid9','prime9','bluestein'):
+                y=transform90(x,op,method)
+                self.assertEqual(y.dtype,dtype)
+                np.testing.assert_allclose(y,np.fft.fft(x),atol=2e-6)
+        with self.assertRaises(ValueError):
+            DFT16(np.fft.fft,digital_dtype=np.float32)

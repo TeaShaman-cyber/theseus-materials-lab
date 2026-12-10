@@ -1,4 +1,4 @@
-"""DFT90 with only DFT16 accelerator calls; digital intermediates in FP64."""
+"""DFT90 with only DFT16 accelerator calls; selectable digital precision."""
 import argparse
 import json
 from pathlib import Path
@@ -8,7 +8,10 @@ from dft16_symmetry import clip_parity_norms, error_summary
 
 
 class DFT16:
-    def __init__(self, backend, clip=False):
+    def __init__(self, backend, clip=False, digital_dtype=np.complex128):
+        self.dtype=np.dtype(digital_dtype)
+        if self.dtype not in (np.dtype(np.complex64),np.dtype(np.complex128)):
+            raise ValueError('digital complex64 or complex128 required')
         self.backend=backend
         self.clip=clip
         self.transforms=0
@@ -18,21 +21,21 @@ class DFT16:
     def __call__(self,x):
         if x.shape[-1]!=16:
             raise ValueError('only DFT16 is native')
-        x=np.asarray(x,dtype=np.complex128)
+        x=np.asarray(x,dtype=self.dtype)
         flat=x.reshape(-1,16)
-        y=np.asarray(self.backend(flat),dtype=np.complex128).reshape(x.shape)
+        y=np.asarray(self.backend(flat),dtype=self.dtype).reshape(x.shape)
         self.transforms+=len(flat)
         self.batches+=1
         if self.clip:
             y,changed=clip_parity_norms(x,y)
             self.changed+=int(changed.sum())
-        return y
+        return y.astype(self.dtype,copy=False)
 
 
 def mixed_fft(x,a,b,first,second):
     z=x.reshape(x.shape[:-1]+(a,b))
     z=np.swapaxes(first(np.swapaxes(z,-1,-2)),-1,-2)
-    z=z*np.exp(-2j*np.pi*np.arange(a)[:,None]*np.arange(b)/(a*b))
+    z=z*np.exp(-2j*np.pi*np.arange(a)[:,None]*np.arange(b)/(a*b)).astype(z.dtype)
     return np.swapaxes(second(z),-1,-2).reshape(x.shape)
 
 
@@ -60,14 +63,14 @@ def bluestein(x,plan):
     if m<2*n-2 or m<n:
         raise ValueError('convolution length too small')
     j=np.arange(n)
-    chirp=np.exp(-1j*np.pi*j*j/n)
-    h=np.zeros(m,complex)
+    chirp=np.exp(-1j*np.pi*j*j/n).astype(plan.op.dtype)
+    h=np.zeros(m,plan.op.dtype)
     h[:n]=chirp.conj()
     if n>1:
         # At m=2*n-2 the endpoints ±(n-1) coincide and have equal values.
         h[-(n-1):]=chirp[1:][::-1].conj()
-    a=np.zeros(x.shape[:-1]+(m,),complex)
-    a[...,:n]=x*chirp
+    a=np.zeros(x.shape[:-1]+(m,),plan.op.dtype)
+    a[...,:n]=x.astype(plan.op.dtype,copy=False)*chirp
     # Fixed kernel may be computed and cached in digital FP64, outside the accelerator.
     return plan.ifft(plan.fft(a)*np.fft.fft(h))[...,:n]*chirp
 
@@ -75,6 +78,7 @@ def bluestein(x,plan):
 def transform90(x,op,method):
     if x.shape[-1]!=90:
         raise ValueError('DFT90 input required')
+    x=x.astype(op.dtype,copy=False)
     if method=='bluestein':
         return bluestein(x,FFTPlan(256,op))
     if method=='hybrid6':
@@ -98,13 +102,13 @@ def transform_axis(x,axis,op,method,inverse=False,batch_rows=512):
     if moved.shape[-1]!=90 or batch_rows<=0:
         raise ValueError('DFT90 and positive batch size required')
     rows=moved.reshape(-1,90)
-    out=np.empty(rows.shape,complex)
+    out=np.empty(rows.shape,op.dtype)
     for i in range(0,len(rows),batch_rows):
         block=rows[i:i+batch_rows]
         if inverse:
-            out[i:i+batch_rows]=transform90(block.conj(),op,method).conj()/np.sqrt(90)
+            out[i:i+batch_rows]=transform90(block.conj(),op,method).conj()/np.sqrt(90).astype(op.dtype.type(0).real.dtype)
         else:
-            out[i:i+batch_rows]=transform90(block,op,method)/np.sqrt(90)
+            out[i:i+batch_rows]=transform90(block,op,method)/np.sqrt(90).astype(op.dtype.type(0).real.dtype)
     return np.moveaxis(out.reshape(moved.shape),-1,axis)
 
 
@@ -114,7 +118,7 @@ def local_operator(x,v,op,method='hybrid6'):
     z=x
     for axis in range(x.ndim):
         z=transform_axis(z,axis,op,method,inverse=True)
-    z=z*v
+    z=z*v.astype(op.dtype.type(0).real.dtype,copy=False)
     for axis in reversed(range(x.ndim)):
         z=transform_axis(z,axis,op,method)
     return z
@@ -127,14 +131,14 @@ def selected_axis(x,axis,op,method,lines,inverse=False,batch_rows=512):
         raise ValueError('invalid axis selection')
     rows=moved.reshape(-1,90)
     ids=np.flatnonzero(lines.ravel())
-    out=np.zeros(rows.shape,complex)
+    out=np.zeros(rows.shape,op.dtype)
     for i in range(0,len(ids),batch_rows):
         selected=ids[i:i+batch_rows]
         block=rows[selected]
         if inverse:
-            out[selected]=transform90(block.conj(),op,method).conj()/np.sqrt(90)
+            out[selected]=transform90(block.conj(),op,method).conj()/np.sqrt(90).astype(op.dtype.type(0).real.dtype)
         else:
-            out[selected]=transform90(block,op,method)/np.sqrt(90)
+            out[selected]=transform90(block,op,method)/np.sqrt(90).astype(op.dtype.type(0).real.dtype)
     return np.moveaxis(out.reshape(moved.shape),-1,axis)
 
 
@@ -152,7 +156,7 @@ def pruned_local_operator(x,v,mask,op,method='prime9'):
         schedule.append(lines)
         z=selected_axis(z,axis,op,method,lines,inverse=True)
         support=np.broadcast_to(np.expand_dims(lines,axis),x.shape)
-    z=z*v
+    z=z*v.astype(op.dtype.type(0).real.dtype,copy=False)
     for axis in reversed(range(x.ndim)):
         z=selected_axis(z,axis,op,method,schedule[axis])
     return np.where(mask,z,0)
