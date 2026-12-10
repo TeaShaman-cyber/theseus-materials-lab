@@ -1,7 +1,7 @@
 name: QANT matched rounding and Python bridge source QA
 on:
   push:
-    branches: ['research/33-qant-python-qa']
+    branches: ['research/33-qant-v251']
     paths: ['research/qant/**', '.github/workflows/qant-python-qa.yml']
   workflow_dispatch:
 permissions:
@@ -31,9 +31,9 @@ jobs:
           git rev-parse HEAD > "$out/revision.txt"
           lscpu > "$out/cpu.txt"
           run=research/qant/run_logged.sh
-          url=https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit/releases/download/v2.5.0/qant-native-computing-toolkit-wheels-cpu-backend-v2.5.0.zip
+          url=https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit/releases/download/v2.5.1/qant-native-computing-toolkit-wheels-cpu-backend-v2.5.1.zip
           bash "$run" "$out/download.log" 5m curl -fLS --retry 2 "$url" -o "$RUNNER_TEMP/qant-wheel.zip"
-          echo "0f7ca623b228b1eb6441a2d40be00f3cdc5524f2df35ab5190591fa1c946a0e7  $RUNNER_TEMP/qant-wheel.zip" | sha256sum -c
+          echo "d30c4fdc52b3213e03dba6454f425386edf9d7203cc7c039028255c0dbe0d9dd  $RUNNER_TEMP/qant-wheel.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/qant-wheel.zip" -d "$RUNNER_TEMP/qant-wheel"
           mapfile -t wheels < <(find "$RUNNER_TEMP/qant-wheel" -type f -name '*linux*x86_64.whl')
           test "${#wheels[@]}" -eq 1
@@ -83,8 +83,8 @@ jobs:
           git rev-parse HEAD > "$out/research-revision.txt"
           bash "$run" "$out/clone.log" 5m git clone --no-checkout https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit.git "$RUNNER_TEMP/qant-src"
           cd "$RUNNER_TEMP/qant-src"
-          git checkout --detach 09d8b7047c971de7c5a1d51d729330d5e9b7fa69
-          test "$(git rev-parse HEAD)" = 09d8b7047c971de7c5a1d51d729330d5e9b7fa69
+          git checkout --detach 71d7cefe2882a75a953c39b7bb84a878455d779e
+          test "$(git rev-parse HEAD)" = 71d7cefe2882a75a953c39b7bb84a878455d779e
           git rev-parse HEAD > "$out/sdk-revision.txt"
           bash "$run" "$out/submodules.log" 5m git submodule update --init --recursive
           git submodule status --recursive > "$out/submodules.txt"
@@ -164,6 +164,7 @@ jobs:
           test "${#profiles[@]}" -gt 0
           "$llvm/llvm-profdata" merge -sparse "${profiles[@]}" -o "$out/rust.profdata"
           "$llvm/llvm-cov" export "$so" -instr-profile="$out/rust.profdata" -ignore-filename-regex='/\.cargo/registry|/rustc/' > "$out/rust-python-coverage.json"
+          "$llvm/llvm-cov" export "$so" -format=lcov -instr-profile="$out/rust.profdata" -ignore-filename-regex='/\.cargo/registry|/rustc/' > "$out/rust-python-coverage.lcov"
           "$llvm/llvm-cov" report "$so" -instr-profile="$out/rust.profdata" -ignore-filename-regex='/\.cargo/registry|/rustc/' > "$out/rust-python-coverage.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
