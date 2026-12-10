@@ -1,0 +1,7 @@
+source_revision=d0caa223e9f8999035ff3710ef0f95d2bec7a396
+runtime=exe.dev 2vCPU; QANT SDK 2.5.1 CPU; NumPy 2.4.0; Python 3.12; FFTW_MEASURE 2 threads; RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+driver=PYTHONPATH=research/qant:research/qant/potential python research/qant/potential/paired_yag.py total-potential.dat scf.in --case equal|imbalanced --compact [--project-single] --output RESULT
+project-single enabled for equal and imbalanced; disabled for unprojected. Input source: #33 run 48582831764; SHA256 in JSON. Single-sample timings, planning and common independent postcheck excluded.
+7af1e425463dce356641611f8d9ee042fe560b1005d4c87d2bafa6132285b1d1  research/qant/potential/yag-paired-equal-result.json
+0381e66371d09072e26acc51eda337eb9f4701d6fe82ba81f93d30a0829ed76b  research/qant/potential/yag-paired-imbalanced-result.json
+e7cd6661f0bebb4f603d1e58279c58db873d51d2452d316c3c2275cf17f3e987  research/qant/potential/yag-paired-unprojected-result.json
