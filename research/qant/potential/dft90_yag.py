@@ -9,6 +9,7 @@ import ml_dtypes as md
 import numpy as np
 from dft90_native16 import DFT16, transform_axis
 from gamma_packing import compact_balanced_pair, packed_operator, reflection_indices
+from global_spectral import SpectralCorrection, low_modes
 from projected import apply_projected, basis, crop_spectrum
 from refinement import norm
 from spectrum import load_plot
@@ -20,6 +21,7 @@ def main():
     p.add_argument('plot',type=Path)
     p.add_argument('scf',type=Path)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--global-correction',action='store_true')
     args=p.parse_args()
     v,info=load_plot(args.plot)
     if v.shape!=(128,)*3 or info['nat']!=80 or info['ecutwfc']!=50:
@@ -54,7 +56,8 @@ def main():
         return native.dft(np.ascontiguousarray(a,dtype=md.bcomplex32)).astype(np.complex128)
     result={'sdk':__version__,'devices':devices,'seed':3335,'basis':int(m.sum()),'ratio':.001,
             'potential_sha256':hashlib.sha256(args.plot.read_bytes()).hexdigest(),'results':{}}
-    for method,clip in (('direct',False),('hybrid6',False),('hybrid6',True),('bluestein',False),('bluestein',True)):
+    arms=(('hybrid6',False),) if args.global_correction else (('direct',False),('hybrid6',False),('hybrid6',True),('bluestein',False),('bluestein',True))
+    for method,clip in arms:
         op=DFT16(sdk,clip)
         def local(z):
             grid=lift(z)
@@ -71,6 +74,21 @@ def main():
         row={'seconds':time.perf_counter()-start,'relative_errors':[norm(z-r)/norm(r) for z,r in zip((a,b),refs)],
              'native16_transforms':op.transforms if method!='direct' else None,'batches':op.batches if method!='direct' else None,
              'clipped_fraction':op.changed/op.transforms if op.transforms else None}
+        if args.global_correction:
+            row['global_corrections']={}
+            for budget in (1,9,33,129):
+                ids=low_modes(t,j,budget)
+                start=time.perf_counter()
+                correction=SpectralCorrection(w,m,ids)
+                setup=time.perf_counter()-start
+                start=time.perf_counter()
+                corrected=[correction.correct(u,z) for u,z in zip((x,y),(a,b))]
+                elapsed=time.perf_counter()-start
+                errors=[norm(z-r)/norm(r) for z,r in zip(corrected,refs)]
+                if any(e>old+1e-12 for e,old in zip(errors,row['relative_errors'])):
+                    raise AssertionError('global correction worsened result')
+                row['global_corrections'][str(budget)]={'selected':len(ids),'relative_errors':errors,'setup_seconds':setup,'apply_seconds':elapsed,'row_bytes':correction.rows.nbytes,'error_energy_removed':[1-(e/old)**2 for e,old in zip(errors,row['relative_errors'])]}
+                print('global',budget,row['global_corrections'][str(budget)],flush=True)
         result['results'][f'{method}_{int(clip)}']=row
         print(method,clip,row,flush=True)
     args.output.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
