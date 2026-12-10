@@ -1,0 +1,6 @@
+source_revision=99a7c4f3b8ec56b74d2670600f472418c121bdc9
+profile_source_revision=a8d36ba28081838b5753be15cd5ceab8afc349ce
+command=PYTHONPATH=research/qant:research/qant/potential python research/qant/potential/matched_sticks.py total-potential.dat scf.in yag-scf.log --output RESULT
+runtime=existing SDK2.5.1 CPU venv; NumPy2.4.0; RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1; FFTW_MEASURE 2 threads; seed3335; nine rotating-order measurements after one warm-up per arm. QE input run48582831764 revision209587e2908406990d24ba7b706f5ce3988827cd. No physical hardware or MPI benchmark.
+4e53be8cd796dce88470ff39d3a632a7606285a1f0fedeb6437cd6bf72774c35  research/qant/potential/matched-sticks-profile-result.json
+3b15980e8449cbe55986595c8974a69ce16b427fe29bbd6090670cac62e4b691  research/qant/potential/matched-sticks-result.json
