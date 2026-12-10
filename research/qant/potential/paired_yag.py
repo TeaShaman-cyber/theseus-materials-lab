@@ -10,7 +10,7 @@ from conditioning import bounds
 from fftw_baseline import PlannedLocal
 from gamma_packing import (balanced_pair, compact_balanced_pair, compact_split_pair,
                            packed_operator, project_gamma, reflection_indices, split_pair)
-from paired_solver import solve_pair, solve_pcg_pair
+from paired_solver import solve_hybrid_pair, solve_pair, solve_pcg_pair
 from projected import apply_projected, basis, crop_spectrum
 from refinement import norm, pcg
 from spectrum import load_plot
@@ -25,7 +25,10 @@ def main():
     p.add_argument('--case',choices=['equal','imbalanced'],required=True)
     p.add_argument('--compact',action='store_true')
     p.add_argument('--project-single',action='store_true')
+    p.add_argument('--pair-fp64',action='store_true')
     args = p.parse_args()
+    if args.pair_fp64 and not (args.compact and args.project_single):
+        p.error('--pair-fp64 requires --compact --project-single')
     if args.project_single and not args.compact:
         p.error('--project-single requires --compact')
     v,info = load_plot(args.plot)
@@ -141,12 +144,17 @@ def main():
                     defects.extend(norm(x-x[reflection].conj())/norm(x) for x in wz.values() if norm(x)>0)
                     z={i:(r-wz[i])/d[i] for i,r in active.items()}
                 return z
-            rows, rounds=solve_pair(b,apply,d,direction,tol,50,upper)
+            exact_counts=None
+            if args.pair_fp64 and arm=='balanced':
+                rows,schedule=solve_hybrid_pair(b,d,direction,exact_batch,tol,50,upper)
+                rounds,exact_counts=schedule['direction'],schedule['exact']
+            else:
+                rows,rounds=solve_pair(b,apply,d,direction,tol,50,upper)
             seconds=time.perf_counter()-started
-            results[arm]={'seconds':seconds,'operator_calls':calls,'outer_rounds':rounds,'norm_ratios':ratios,'max_relative_gamma_defect':max(defects,default=0.),'max_single_raw_gamma_defect':max(raw_defects,default=0.),
+            results[arm]={'seconds':seconds,'operator_calls':calls,'outer_rounds':rounds,'exact_batch_calls':exact_counts,'norm_ratios':ratios,'max_relative_gamma_defect':max(defects,default=0.),'max_single_raw_gamma_defect':max(raw_defects,default=0.),
                           'bands':[checked(i,x,r) for i,(x,r) in enumerate(rows)]}
             print(arm,seconds,calls,[(r['iterations'],r['independent_residual'],r['fallbacks']) for r in results[arm]['bands']],flush=True)
-    report={'case':args.case,'compact':args.compact,'project_single':args.project_single,'ratio':ratio,'shifts':shifts,'lower':lower,'upper':upper,'q':q,'basis':int(m.sum()),'tol':tol,
+    report={'case':args.case,'compact':args.compact,'project_single':args.project_single,'pair_fp64':args.pair_fp64,'ratio':ratio,'shifts':shifts,'lower':lower,'upper':upper,'q':q,'basis':int(m.sum()),'tol':tol,
             'sdk':__version__,'devices':devices,'numpy':np.__version__,'seed':3335,'potential_sha256':hashlib.sha256(args.plot.read_bytes()).hexdigest(),'results':results}
     args.output.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
 

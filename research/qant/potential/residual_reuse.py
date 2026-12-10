@@ -10,9 +10,9 @@ def gap_update(g, alpha, ew, aex, er):
     return g + alpha*ew - aex - er
 
 
-def refine_reuse_steps(b, apply, diagonal, tol, maxiter, operator_norm,
+def hybrid_steps(b, diagonal, tol, maxiter, operator_norm,
                        safety=256.):
-    """Yield residuals for external direction evaluation; return solution/report."""
+    """Yield tagged approximate-direction and exact-operator requests."""
     x = np.zeros_like(b)
     r = b.copy()
     scale = norm(b)
@@ -26,7 +26,7 @@ def refine_reuse_steps(b, apply, diagonal, tol, maxiter, operator_norm,
 
     def refresh(y, recursive):
         nonlocal calls, refreshes
-        actual = b-apply(y)
+        actual = b-(yield ("exact",y))
         calls += 1
         refreshes += 1
         discrepancy = norm(actual-recursive)
@@ -40,7 +40,7 @@ def refine_reuse_steps(b, apply, diagonal, tol, maxiter, operator_norm,
             nonlocal calls, reused
             if not np.isfinite(z).all() or norm(z) == 0:
                 return None
-            az = apply(z)
+            az = yield ("exact",z)
             calls += 1
             az2 = np.vdot(az,az).real
             if not np.isfinite(az2) or az2 <= 0:
@@ -59,41 +59,41 @@ def refine_reuse_steps(b, apply, diagonal, tol, maxiter, operator_norm,
                 return y,s,budget,False
             return None
 
-        z = yield r
-        candidate = trial(z)
+        z = yield ("direction",r)
+        candidate = yield from trial(z)
         if candidate is None:
             rejected += 1
             # Explicit checks on the questionable step, then diagonal fallback.
             if not fresh:
-                r,gap = refresh(x,r)
+                r,gap = yield from refresh(x,r)
                 fresh = True
             if np.isfinite(z).all() and norm(z)>0:
-                az = apply(z)
+                az = yield ("exact",z)
                 calls += 1
                 az2 = np.vdot(az,az).real
                 if np.isfinite(az2) and az2>0:
                     alpha = np.vdot(az,r).real/az2
                     y = x+alpha*z
-                    s,budget = refresh(y,r-alpha*az)
+                    s,budget = yield from refresh(y,r-alpha*az)
                     if norm(s) < .999*norm(r):
                         candidate = y,s,budget,True
             if candidate is None:
                 fallbacks += 1
                 z = r/diagonal
-                az = apply(z)
+                az = yield ("exact",z)
                 calls += 1
                 az2 = np.vdot(az,az).real
                 if not np.isfinite(az2) or az2<=0:
                     break
                 alpha = np.vdot(az,r).real/az2
                 y = x+alpha*z
-                s,budget = refresh(y,r-alpha*az)
+                s,budget = yield from refresh(y,r-alpha*az)
                 if not np.isfinite(norm(s)) or norm(s)>=norm(r):
                     break
                 candidate = y,s,budget,True
         x,r,gap,fresh = candidate
         if not fresh and (norm(r)+gap<=tol*scale or gap>=.05*norm(r)):
-            r,gap = refresh(x,r)
+            r,gap = yield from refresh(x,r)
             fresh = True
         history.append(norm(r)/scale)
         gaps.append(gap/scale)
@@ -101,7 +101,7 @@ def refine_reuse_steps(b, apply, diagonal, tol, maxiter, operator_norm,
             break
 
     if scale and not fresh:
-        r,gap = refresh(x,r)
+        r,gap = yield from refresh(x,r)
         history[-1] = norm(r)/scale
         gaps[-1] = gap/scale
     value = norm(r)/scale if scale else 0.
@@ -111,6 +111,22 @@ def refine_reuse_steps(b, apply, diagonal, tol, maxiter, operator_norm,
                "history": history, "heuristic_gap_history": gaps,
                "observed_refresh_discrepancies": observed_gaps,
                "verified_residual": value, "gap_certified": False}
+
+
+def refine_reuse_steps(b, apply, diagonal, tol, maxiter, operator_norm,
+                       safety=256.):
+    """Compatibility adapter: exact evaluations stay local, directions are yielded."""
+    steps = hybrid_steps(b,diagonal,tol,maxiter,operator_norm,safety)
+    try:
+        kind,value = next(steps)
+    except StopIteration as done:
+        return done.value
+    while True:
+        result = apply(value) if kind == "exact" else (yield value)
+        try:
+            kind,value = steps.send(result)
+        except StopIteration as done:
+            return done.value
 
 
 def refine_reuse(b, apply, direction, diagonal, tol, maxiter, operator_norm,
