@@ -1,0 +1,85 @@
+{
+  "sdk": "2.5.1",
+  "devices": [
+    [
+      0,
+      "cpu_backend_0"
+    ],
+    [
+      1,
+      "cpu_backend_1"
+    ],
+    [
+      2,
+      "cpu_backend_2"
+    ],
+    [
+      10,
+      "cpu_backend_gen2p_10"
+    ],
+    [
+      11,
+      "cpu_backend_gen2p_11"
+    ],
+    [
+      12,
+      "cpu_backend_gen2p_12"
+    ]
+  ],
+  "seed": 3335,
+  "basis": 34881,
+  "ratio": 0.001,
+  "potential_sha256": "4a68439d72f92454ca0dad6b0357465ff94d7dc6b65cc8db63f29e5dd3254d92",
+  "results": {
+    "direct_0": {
+      "seconds": 0.31312959792558104,
+      "relative_errors": [
+        0.009492173943641938,
+        0.010400323422571687
+      ],
+      "native16_transforms": null,
+      "batches": null,
+      "clipped_fraction": null
+    },
+    "hybrid6_0": {
+      "seconds": 0.816487358068116,
+      "relative_errors": [
+        0.007337466020955874,
+        0.007691711235433674
+      ],
+      "native16_transforms": 1458000,
+      "batches": 192,
+      "clipped_fraction": 0.0
+    },
+    "hybrid6_1": {
+      "seconds": 1.6024537880439311,
+      "relative_errors": [
+        0.007480997944576691,
+        0.007716472023518241
+      ],
+      "native16_transforms": 1458000,
+      "batches": 192,
+      "clipped_fraction": 0.6239046639231824
+    },
+    "bluestein_0": {
+      "seconds": 1.5688683500047773,
+      "relative_errors": [
+        0.012702907692488039,
+        0.012549058248721054
+      ],
+      "native16_transforms": 3110400,
+      "batches": 384,
+      "clipped_fraction": 0.0
+    },
+    "bluestein_1": {
+      "seconds": 3.153249087044969,
+      "relative_errors": [
+        0.013927784492439456,
+        0.014540393793228435
+      ],
+      "native16_transforms": 3110400,
+      "batches": 384,
+      "clipped_fraction": 0.6377221579218108
+    }
+  }
+}

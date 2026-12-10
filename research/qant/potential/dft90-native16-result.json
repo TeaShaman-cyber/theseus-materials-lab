@@ -1,0 +1,885 @@
+{
+  "sdk": "2.5.1",
+  "devices": [
+    [
+      0,
+      "cpu_backend_0"
+    ],
+    [
+      1,
+      "cpu_backend_1"
+    ],
+    [
+      2,
+      "cpu_backend_2"
+    ],
+    [
+      10,
+      "cpu_backend_gen2p_10"
+    ],
+    [
+      11,
+      "cpu_backend_gen2p_11"
+    ],
+    [
+      12,
+      "cpu_backend_gen2p_12"
+    ]
+  ],
+  "seed": 3337,
+  "n_per_population": 256,
+  "numpy": "2.4.0",
+  "ml_dtypes": "0.6.0",
+  "results": {
+    "gaussian": {
+      "direct_sdk90": {
+        "median": 0.006652902623947856,
+        "p95": 0.0074413032329051195,
+        "max": 0.008413311618235358,
+        "rms": 0.00671182761412756
+      },
+      "bluestein_exact_0": {
+        "median": 1.9121618817518115e-14,
+        "p95": 2.242573103106331e-14,
+        "max": 2.4767856795924933e-14,
+        "rms": 1.9353614252553582e-14,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_sdk_0": {
+        "median": 0.0074011815533351856,
+        "p95": 0.008149675662491682,
+        "max": 0.00899104491185332,
+        "rms": 0.007445366944531505,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_sdk_1": {
+        "median": 0.007005563258291865,
+        "p95": 0.007689376800455206,
+        "max": 0.00850101810593948,
+        "rms": 0.007033668338955975,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.8348388671875
+      },
+      "bluestein_noise_1pct_0": {
+        "median": 0.01658363895818829,
+        "p95": 0.018201289430235912,
+        "max": 0.019298335781236995,
+        "rms": 0.01664449238499673,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_noise_1pct_1": {
+        "median": 0.01671796101740635,
+        "p95": 0.018071291451142255,
+        "max": 0.01946929235514975,
+        "rms": 0.016721343016814837,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.7547607421875
+      },
+      "bluestein_gain_1pct_0": {
+        "median": 0.04060401000000005,
+        "p95": 0.040604010000001,
+        "max": 0.040604010000001564,
+        "rms": 0.0406040100000001,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_gain_1pct_1": {
+        "median": 5.997488794841435e-14,
+        "p95": 6.133531285030911e-14,
+        "max": 6.184860695767573e-14,
+        "rms": 6.00586510060003e-14,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 1.0
+      },
+      "bluestein_leakage_1pct_0": {
+        "median": 0.02020602545939483,
+        "p95": 0.02194712374246776,
+        "max": 0.023845756171945252,
+        "rms": 0.020236137468987444,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_leakage_1pct_1": {
+        "median": 0.0192148373295589,
+        "p95": 0.02066051375075046,
+        "max": 0.021275676799654496,
+        "rms": 0.01922271764905988,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.80902099609375
+      },
+      "hybrid6_exact_0": {
+        "median": 9.289596652440926e-16,
+        "p95": 1.053451486198595e-15,
+        "max": 1.1147596948394665e-15,
+        "rms": 9.353865478728106e-16,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_sdk_0": {
+        "median": 0.005070519510127977,
+        "p95": 0.005607584329961003,
+        "max": 0.006327483953018549,
+        "rms": 0.0050775606303158196,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_sdk_1": {
+        "median": 0.0046989358682834265,
+        "p95": 0.005139991145337459,
+        "max": 0.005421333081060127,
+        "rms": 0.004694659553777724,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.8201822916666667
+      },
+      "hybrid6_noise_1pct_0": {
+        "median": 0.011724652663112366,
+        "p95": 0.012774405499750445,
+        "max": 0.01348660926847364,
+        "rms": 0.01175041970268042,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_noise_1pct_1": {
+        "median": 0.011564934224267649,
+        "p95": 0.01254684162954026,
+        "max": 0.013345008892633776,
+        "rms": 0.01160893845769807,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.7575520833333333
+      },
+      "hybrid6_gain_1pct_0": {
+        "median": 0.020100000000000087,
+        "p95": 0.02010000000000015,
+        "max": 0.020100000000000208,
+        "rms": 0.020100000000000087,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_gain_1pct_1": {
+        "median": 2.8473906477252474e-14,
+        "p95": 2.856827682828881e-14,
+        "max": 2.862372864759856e-14,
+        "rms": 2.8473417481807294e-14,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 1.0
+      },
+      "hybrid6_leakage_1pct_0": {
+        "median": 0.014187564762336857,
+        "p95": 0.014981024116038374,
+        "max": 0.015595573316461872,
+        "rms": 0.01418749846589724,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_leakage_1pct_1": {
+        "median": 0.013179256838786135,
+        "p95": 0.013926880642391545,
+        "max": 0.014438300645111382,
+        "rms": 0.013180183832817069,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.7578125
+      }
+    },
+    "decaying": {
+      "direct_sdk90": {
+        "median": 0.004283908578078151,
+        "p95": 0.0054876587147158545,
+        "max": 0.0065657050737040114,
+        "rms": 0.004382135679374147
+      },
+      "bluestein_exact_0": {
+        "median": 5.406175228710878e-15,
+        "p95": 1.281299646233688e-14,
+        "max": 1.985189896955923e-14,
+        "rms": 7.161987013204277e-15,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_sdk_0": {
+        "median": 0.006415292417329729,
+        "p95": 0.007364985751717174,
+        "max": 0.008137902837424523,
+        "rms": 0.006466134233264923,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_sdk_1": {
+        "median": 0.006236903687966959,
+        "p95": 0.00691051326763647,
+        "max": 0.00748107548724191,
+        "rms": 0.006243084544950972,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.7965087890625
+      },
+      "bluestein_noise_1pct_0": {
+        "median": 0.016643739127033343,
+        "p95": 0.018042640108316216,
+        "max": 0.018974441694343785,
+        "rms": 0.016671651135547447,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_noise_1pct_1": {
+        "median": 0.016647505848627973,
+        "p95": 0.01819456162982239,
+        "max": 0.018732148855933158,
+        "rms": 0.0167153043508153,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.75274658203125
+      },
+      "bluestein_gain_1pct_0": {
+        "median": 0.040604010000000065,
+        "p95": 0.040604010000000246,
+        "max": 0.040604010000000364,
+        "rms": 0.04060401000000006,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_gain_1pct_1": {
+        "median": 5.712024412354295e-14,
+        "p95": 5.83550170438189e-14,
+        "max": 6.02138357775493e-14,
+        "rms": 5.728416542168924e-14,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 1.0
+      },
+      "bluestein_leakage_1pct_0": {
+        "median": 0.02461731805208596,
+        "p95": 0.02720546509813658,
+        "max": 0.029034896589487012,
+        "rms": 0.024638798692679455,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_leakage_1pct_1": {
+        "median": 0.014224532845038395,
+        "p95": 0.015300008424642034,
+        "max": 0.01728787675297953,
+        "rms": 0.01428379360629812,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.81805419921875
+      },
+      "hybrid6_exact_0": {
+        "median": 2.4049326154555265e-16,
+        "p95": 3.017077824348785e-16,
+        "max": 3.4678120717492676e-16,
+        "rms": 2.4330308029869135e-16,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_sdk_0": {
+        "median": 0.004212827919290863,
+        "p95": 0.005673759986902518,
+        "max": 0.007546103140627734,
+        "rms": 0.004310805767975019,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_sdk_1": {
+        "median": 0.0039011484517306816,
+        "p95": 0.005263087686522663,
+        "max": 0.006513436730120717,
+        "rms": 0.004045726767960085,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.7171875
+      },
+      "hybrid6_noise_1pct_0": {
+        "median": 0.011539295740704367,
+        "p95": 0.014873415659011863,
+        "max": 0.01684422658358859,
+        "rms": 0.011693617193504788,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_noise_1pct_1": {
+        "median": 0.011402922325823642,
+        "p95": 0.014543985283099107,
+        "max": 0.017005487866149558,
+        "rms": 0.011564471156787612,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.7565104166666666
+      },
+      "hybrid6_gain_1pct_0": {
+        "median": 0.02010000000000009,
+        "p95": 0.02010000000000017,
+        "max": 0.020100000000000246,
+        "rms": 0.02010000000000009,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_gain_1pct_1": {
+        "median": 2.847820537796666e-14,
+        "p95": 2.8651208924997124e-14,
+        "max": 2.883476929551899e-14,
+        "rms": 2.84794088233621e-14,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 1.0
+      },
+      "hybrid6_leakage_1pct_0": {
+        "median": 0.014215281725701301,
+        "p95": 0.014260380394956246,
+        "max": 0.01437583485461826,
+        "rms": 0.014215368048377497,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_leakage_1pct_1": {
+        "median": 0.010000597576971323,
+        "p95": 0.010022800712180483,
+        "max": 0.0100876594993644,
+        "rms": 0.010001034226598593,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.5723958333333333
+      }
+    },
+    "sparse": {
+      "direct_sdk90": {
+        "median": 0.005730892177862329,
+        "p95": 0.006751900662666302,
+        "max": 0.007756624742637708,
+        "rms": 0.005794661004846562
+      },
+      "bluestein_exact_0": {
+        "median": 1.6976629420498312e-14,
+        "p95": 2.7818854625620302e-14,
+        "max": 3.80746610305664e-14,
+        "rms": 1.866270415508713e-14,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_sdk_0": {
+        "median": 0.006851946919844208,
+        "p95": 0.007616025053013177,
+        "max": 0.008394288671931567,
+        "rms": 0.006876627983254307,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_sdk_1": {
+        "median": 0.006372101990033786,
+        "p95": 0.007101839827053166,
+        "max": 0.007496634016949698,
+        "rms": 0.00640371583775461,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.7139892578125
+      },
+      "bluestein_noise_1pct_0": {
+        "median": 0.016619229675262713,
+        "p95": 0.017989200651822666,
+        "max": 0.01959730400877661,
+        "rms": 0.016625857644307112,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_noise_1pct_1": {
+        "median": 0.016641341709487636,
+        "p95": 0.018014452857838807,
+        "max": 0.01952005022928189,
+        "rms": 0.016683360464194212,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.65625
+      },
+      "bluestein_gain_1pct_0": {
+        "median": 0.04060401000000016,
+        "p95": 0.040604010000001044,
+        "max": 0.040604010000001446,
+        "rms": 0.04060401000000015,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_gain_1pct_1": {
+        "median": 5.93965502230312e-14,
+        "p95": 6.305185047339736e-14,
+        "max": 6.872084122816297e-14,
+        "rms": 5.988680035538254e-14,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.87164306640625
+      },
+      "bluestein_leakage_1pct_0": {
+        "median": 0.020642139283016593,
+        "p95": 0.023390468098594214,
+        "max": 0.024910199871757757,
+        "rms": 0.0206033277910589,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_leakage_1pct_1": {
+        "median": 0.018545530258271464,
+        "p95": 0.020902642826306588,
+        "max": 0.02377910243030146,
+        "rms": 0.018615460842643036,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.6585693359375
+      },
+      "hybrid6_exact_0": {
+        "median": 8.395062484875341e-16,
+        "p95": 1.1628174863709504e-15,
+        "max": 1.3870785468262295e-15,
+        "rms": 8.807420632566333e-16,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_sdk_0": {
+        "median": 0.004487424886218565,
+        "p95": 0.005408489228615525,
+        "max": 0.006353348696920439,
+        "rms": 0.004510108235744381,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_sdk_1": {
+        "median": 0.003984722661902706,
+        "p95": 0.0048834647915617395,
+        "max": 0.006065226687432247,
+        "rms": 0.004041607839080388,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.38502604166666665
+      },
+      "hybrid6_noise_1pct_0": {
+        "median": 0.011755357860185774,
+        "p95": 0.01343398605424364,
+        "max": 0.015840609203886656,
+        "rms": 0.011828629829278263,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_noise_1pct_1": {
+        "median": 0.011616730229283613,
+        "p95": 0.013314182663379524,
+        "max": 0.0157272070121406,
+        "rms": 0.011652658264417503,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.3829427083333333
+      },
+      "hybrid6_gain_1pct_0": {
+        "median": 0.020100000000000097,
+        "p95": 0.020100000000000173,
+        "max": 0.02010000000000023,
+        "rms": 0.02010000000000009,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_gain_1pct_1": {
+        "median": 2.847513560992922e-14,
+        "p95": 2.8606136979647955e-14,
+        "max": 2.866575984510854e-14,
+        "rms": 2.847757550480711e-14,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.5067708333333333
+      },
+      "hybrid6_leakage_1pct_0": {
+        "median": 0.014207664724444423,
+        "p95": 0.01513762150436103,
+        "max": 0.015547977892406544,
+        "rms": 0.014230930580702567,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_leakage_1pct_1": {
+        "median": 0.012437817069373247,
+        "p95": 0.01383046114153691,
+        "max": 0.01456216295803913,
+        "rms": 0.01249511814056266,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.24713541666666666
+      }
+    },
+    "single_mode": {
+      "direct_sdk90": {
+        "median": 0.005948844468710709,
+        "p95": 0.00826175379505475,
+        "max": 0.013681872807939288,
+        "rms": 0.006082266850105069
+      },
+      "bluestein_exact_0": {
+        "median": 1.529094647270067e-14,
+        "p95": 3.47351939135516e-14,
+        "max": 5.653477066585763e-14,
+        "rms": 2.0271614980212085e-14,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_sdk_0": {
+        "median": 0.007327495292149615,
+        "p95": 0.010534587248488768,
+        "max": 0.01278162341348111,
+        "rms": 0.0076902473931249535,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_sdk_1": {
+        "median": 0.007008817114098159,
+        "p95": 0.00807166211209807,
+        "max": 0.008531001893715015,
+        "rms": 0.007080934010108609,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.82891845703125
+      },
+      "bluestein_noise_1pct_0": {
+        "median": 0.01653540705965113,
+        "p95": 0.018094563507378092,
+        "max": 0.01915840697872663,
+        "rms": 0.016617313371353682,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_noise_1pct_1": {
+        "median": 0.016464286602938936,
+        "p95": 0.018069511914924587,
+        "max": 0.01940482955110161,
+        "rms": 0.01655125899410377,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.7586669921875
+      },
+      "bluestein_gain_1pct_0": {
+        "median": 0.04060401000000003,
+        "p95": 0.04060401000000041,
+        "max": 0.04060401000000042,
+        "rms": 0.04060401000000009,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_gain_1pct_1": {
+        "median": 5.889747125277587e-14,
+        "p95": 6.650898180110708e-14,
+        "max": 8.010601683780481e-14,
+        "rms": 6.033853463149797e-14,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 1.0
+      },
+      "bluestein_leakage_1pct_0": {
+        "median": 0.02053373172647787,
+        "p95": 0.02224280532620071,
+        "max": 0.022330346367415793,
+        "rms": 0.02030973083818365,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_leakage_1pct_1": {
+        "median": 0.019354832486102213,
+        "p95": 0.021257317138262975,
+        "max": 0.021316659316526914,
+        "rms": 0.01927727996336771,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.76031494140625
+      },
+      "hybrid6_exact_0": {
+        "median": 7.223822362106424e-16,
+        "p95": 1.3465863179392834e-15,
+        "max": 1.3529087484400366e-15,
+        "rms": 9.18989195974908e-16,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_sdk_0": {
+        "median": 0.005113027165699693,
+        "p95": 0.005672083526648347,
+        "max": 0.005918818929869863,
+        "rms": 0.005055186373044138,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_sdk_1": {
+        "median": 0.0045496862008324165,
+        "p95": 0.004989052516812505,
+        "max": 0.00538302049230819,
+        "rms": 0.004475060038599268,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.8578125
+      },
+      "hybrid6_noise_1pct_0": {
+        "median": 0.011710916981571083,
+        "p95": 0.012643375791055688,
+        "max": 0.013588571557537704,
+        "rms": 0.011734680570782629,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_noise_1pct_1": {
+        "median": 0.011602849966583603,
+        "p95": 0.012583213829045467,
+        "max": 0.01348171930463006,
+        "rms": 0.01161843550254322,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.7540364583333333
+      },
+      "hybrid6_gain_1pct_0": {
+        "median": 0.020100000000000038,
+        "p95": 0.02010000000000023,
+        "max": 0.02010000000000042,
+        "rms": 0.020100000000000055,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_gain_1pct_1": {
+        "median": 2.8285919791421268e-14,
+        "p95": 2.8491459831171974e-14,
+        "max": 2.866158923278865e-14,
+        "rms": 2.8324356511788268e-14,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 1.0
+      },
+      "hybrid6_leakage_1pct_0": {
+        "median": 0.015617171685505908,
+        "p95": 0.01740888872799927,
+        "max": 0.017408888727999325,
+        "rms": 0.014380136539028894,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_leakage_1pct_1": {
+        "median": 0.01533824366820366,
+        "p95": 0.016767320257396495,
+        "max": 0.016767320257396533,
+        "rms": 0.013694558384359758,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.5
+      }
+    },
+    "weak_modes": {
+      "direct_sdk90": {
+        "median": 0.005982789096980362,
+        "p95": 0.008027041668132688,
+        "max": 0.01373285324789389,
+        "rms": 0.00628582329560222
+      },
+      "bluestein_exact_0": {
+        "median": 1.5301171467788795e-14,
+        "p95": 3.468306056179277e-14,
+        "max": 5.658120472008117e-14,
+        "rms": 2.02669410997095e-14,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_sdk_0": {
+        "median": 0.007286611827836678,
+        "p95": 0.009177803338540305,
+        "max": 0.013423809764561622,
+        "rms": 0.007574442371193332,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_sdk_1": {
+        "median": 0.006967451688974015,
+        "p95": 0.008373873009021727,
+        "max": 0.0090528395016866,
+        "rms": 0.007117880213865985,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.840087890625
+      },
+      "bluestein_noise_1pct_0": {
+        "median": 0.016535350525619122,
+        "p95": 0.0180947246275497,
+        "max": 0.01915840287864759,
+        "rms": 0.016617271191012348,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_noise_1pct_1": {
+        "median": 0.01646486937996034,
+        "p95": 0.018071501876723448,
+        "max": 0.019406686500510244,
+        "rms": 0.01655132847007064,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.75897216796875
+      },
+      "bluestein_gain_1pct_0": {
+        "median": 0.040604010000000135,
+        "p95": 0.0406040100000004,
+        "max": 0.04060401000000059,
+        "rms": 0.040604010000000135,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_gain_1pct_1": {
+        "median": 5.890058186201115e-14,
+        "p95": 6.66342044575328e-14,
+        "max": 8.023380248495897e-14,
+        "rms": 6.036799282456483e-14,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 1.0
+      },
+      "bluestein_leakage_1pct_0": {
+        "median": 0.020530857694303177,
+        "p95": 0.022242131743940633,
+        "max": 0.02233101928660775,
+        "rms": 0.020309724136204695,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.0
+      },
+      "bluestein_leakage_1pct_1": {
+        "median": 0.019348876002150853,
+        "p95": 0.021254054637683397,
+        "max": 0.021324491345497177,
+        "rms": 0.019276672473818462,
+        "native_transforms_per_input": 64,
+        "batch_calls": 4,
+        "clipped_fraction": 0.7606201171875
+      },
+      "hybrid6_exact_0": {
+        "median": 7.452047035341095e-16,
+        "p95": 1.3250012785136776e-15,
+        "max": 1.4008618742445151e-15,
+        "rms": 9.175778211282955e-16,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_sdk_0": {
+        "median": 0.004930653136035386,
+        "p95": 0.005704294584868882,
+        "max": 0.0064989184643034345,
+        "rms": 0.004923500714047573,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_sdk_1": {
+        "median": 0.004517779043512242,
+        "p95": 0.0051567244155274455,
+        "max": 0.005697256662487179,
+        "rms": 0.004544558246812838,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.823046875
+      },
+      "hybrid6_noise_1pct_0": {
+        "median": 0.011711274735748114,
+        "p95": 0.01264352999714188,
+        "max": 0.013588455437440403,
+        "rms": 0.01173472577641491,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_noise_1pct_1": {
+        "median": 0.011603278611167937,
+        "p95": 0.012583785038286176,
+        "max": 0.013481800203614355,
+        "rms": 0.011618501357553808,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.7537760416666667
+      },
+      "hybrid6_gain_1pct_0": {
+        "median": 0.020100000000000087,
+        "p95": 0.020100000000000326,
+        "max": 0.020100000000000482,
+        "rms": 0.020100000000000083,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_gain_1pct_1": {
+        "median": 2.846879117431477e-14,
+        "p95": 2.867468906451961e-14,
+        "max": 2.886409558048417e-14,
+        "rms": 2.842301799910247e-14,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 1.0
+      },
+      "hybrid6_leakage_1pct_0": {
+        "median": 0.015616011727755955,
+        "p95": 0.017409191202681466,
+        "max": 0.017410589837585862,
+        "rms": 0.014380008030090175,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.0
+      },
+      "hybrid6_leakage_1pct_1": {
+        "median": 0.015337658073737475,
+        "p95": 0.016767795884047344,
+        "max": 0.016769204258381198,
+        "rms": 0.013694475741149098,
+        "native_transforms_per_input": 30,
+        "batch_calls": 2,
+        "clipped_fraction": 0.5
+      }
+    }
+  }
+}

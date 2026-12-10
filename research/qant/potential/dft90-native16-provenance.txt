@@ -1,0 +1,6 @@
+source_revision=04822d731ca127bfd308c8b892079faaffa50059
+commands=PYTHONPATH=research/qant:research/qant/potential python research/qant/potential/dft90_native16.py --output RESULT; python research/qant/potential/dft90_yag.py total-potential.dat scf.in --output RESULT (same PYTHONPATH)
+runtime=existing SDK 2.5.1 CPU venv; NumPy 2.4.0; ml_dtypes 0.6.0; RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+DFT90: seed3337,256 inputs per population; synthetic noise seed3338; YAG: seed3335, same source potential run48582831764, 512 rows per axis batch, single timing per arm, no physical hardware.
+9b89a3c1253d209b7bdbdb6103930481fcc521552620e2b65705ffecc2003377  research/qant/potential/dft90-native16-result.json
+d9563c68eedabc4ddd5d072881d2920a9e6a96d01ee2079d1e953faeed08909d  research/qant/potential/dft90-yag-result.json
