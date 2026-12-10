@@ -1,0 +1,9 @@
+solver_source=6744fbd5d58608f900a9ce5ceb14f7eb2e204d3e
+qe_contract_source=7132991993d0c966b16eb25b50f2c31267b95549
+qe_source_revision=61569eb480231b649c47f631df9c5c83537df461 (QEF/q-e GitHub develop snapshot)
+commands=PYTHONPATH=research/qant:research/qant/potential python research/qant/potential/paired_yag.py total-potential.dat scf.in --case equal|imbalanced --compact --project-single --pair-fp64 --native16 --native-method pruned9 --digital-fp32 --output RESULT
+runtime=existing SDK 2.5.1 CPU venv; NumPy2.4.0; RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1. Same YAG input run48582831764. Timings single samples.
+Contract witness recipe: rng=np.random.default_rng(3341); x=rng.normal(size=(512,96))+1j*rng.normal(size=(512,96)); x[:,:90]/=np.linalg.norm(x[:,:90],axis=1,keepdims=True). Loop complex64/128, sign -1/+1, DFT16 backend np.fft.fft or native.dft(np.ascontiguousarray(a,dtype=ml_dtypes.bcomplex32)).astype(dtype). DFT16(...,digital_dtype=dtype). y=np.full(x.shape,123+4j); cft_1z90(x.ravel(),512,90,96,sign,y.ravel(),op). Compare active samples with np.fft.fft(x[:,:90])/90 or np.fft.ifft(x[:,:90])*90 via error_summary; assert padding sentinel unchanged. Python witness only, no Fortran integration. Padding preservation is witness convention, not a QE guarantee.
+e2385e47bbaf257a6c8d08bfaf5eb8f511120a0a8f279a8b385cfa1bb623355d  research/qant/potential/pruned9-fp32-solver-equal-result.json
+5abb0a37c7deeb3e7ec0588f5c7357916d34bf3f597911df37b91b0aa601e696  research/qant/potential/pruned9-fp32-solver-imbalanced-result.json
+203c0122dc178def5a4ab945f4793f790730fe016d8ed8149ceb9fa6ea101a9e  research/qant/potential/qe-fft-contract-result.json
