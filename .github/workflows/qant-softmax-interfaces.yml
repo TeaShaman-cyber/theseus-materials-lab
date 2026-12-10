@@ -1,0 +1,182 @@
+name: QANT Softmax candidate Python and C acceptance
+on:
+  push:
+    branches: ['research/33-softmax-interfaces']
+    paths: ['research/qant/softmax/**', '.github/workflows/qant-softmax-interfaces.yml']
+permissions:
+  contents: read
+jobs:
+  source-python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      PYTHONUNBUFFERED: '1'
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      RAYON_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Candidate Rust wheel build
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-source-python"
+          mkdir -p "$out" "$RUNNER_TEMP/qant-built"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          git rev-parse HEAD > "$out/research-revision.txt"
+          bash "$run" "$out/clone.log" 5m git clone --no-checkout https://github.com/TeaShaman-cyber/qant_native_computing_toolkit.git "$RUNNER_TEMP/qant-src"
+          cd "$RUNNER_TEMP/qant-src"
+          git checkout --detach 6103f0844c0dc7d40faf587b20e44decadc2e0f4
+          test "$(git rev-parse HEAD)" = 6103f0844c0dc7d40faf587b20e44decadc2e0f4
+          git rev-parse HEAD > "$out/sdk-revision.txt"
+          bash "$run" "$out/submodules.log" 5m git submodule update --init --recursive
+          git submodule status --recursive > "$out/submodules.txt"
+          git ls-files '*.rs' '*.py' | xargs sha256sum > "$out/source-hashes.txt"
+          bash "$run" "$out/apt-update.log" 5m sudo apt-get update -qq
+          bash "$run" "$out/apt-install.log" 8m sudo apt-get install -y -qq libclang-dev clang
+          bash "$run" "$out/rustup.log" 8m rustup toolchain install 1.93.0 --profile minimal --component llvm-tools-preview
+          rustc -vV > "$out/rust.txt"
+          bash "$run" "$out/python-deps.log" 8m python -m pip install --only-binary=:all: numpy==2.4.0 ml-dtypes==0.6.0 coverage==7.18.0 maturin==1.14.0 pytest==8.3.5
+          bash "$run" "$out/torch.log" 15m python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
+          cp "$GITHUB_WORKSPACE/research/qant/softmax/Cargo.lock" Cargo.lock
+          cp Cargo.lock "$out/"
+          cargo tree --locked -F cpu-backend > "$out/cargo-tree.txt"
+          bash "$run" "$out/maturin.log" 35m python -m maturin build --locked --features cpu-backend --interpreter python --out "$RUNNER_TEMP/qant-built"
+          mapfile -t wheels < <(find "$RUNNER_TEMP/qant-built" -name '*.whl' -type f)
+          test "${#wheels[@]}" -eq 1
+          sha256sum "${wheels[0]}" > "$out/wheel-sha256.txt"
+          bash "$run" "$out/wheel-install.log" 3m python -m pip install --no-deps "${wheels[0]}"
+          python -m pip freeze > "$out/packages.txt"
+          python -m pip check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qant-source-python-setup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qant-source-python
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Candidate Python suite and numerical witnesses
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-source-python"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          cd "$RUNNER_TEMP/qant-src"
+          bash "$run" "$out/upstream-tests.log" 12m python -m pytest -m 'not logging' python/tests
+          cd "$GITHUB_WORKSPACE"
+          export PYTHONPATH="$GITHUB_WORKSPACE/research/qant"
+          bash "$run" "$out/witnesses.log" 5m python -m unittest test_accuracy_witnesses -v
+          bash "$run" "$out/contracts.log" 5m python -m unittest sdk_contracts -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: softmax-python-final-${{ github.run_id }}
+          path: ${{ runner.temp }}/qant-source-python
+          retention-days: 7
+  c-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Pinned source and published CPU package
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-c-evidence"
+          mkdir -p "$out" "$RUNNER_TEMP/qant-deb"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          git rev-parse HEAD > "$out/research-revision.txt"
+          bash "$run" "$out/clone.log" 5m git clone --no-checkout https://github.com/TeaShaman-cyber/qant_native_computing_toolkit.git "$RUNNER_TEMP/qant-src"
+          cd "$RUNNER_TEMP/qant-src"
+          git checkout --detach 6103f0844c0dc7d40faf587b20e44decadc2e0f4
+          test "$(git rev-parse HEAD)" = 6103f0844c0dc7d40faf587b20e44decadc2e0f4
+          git rev-parse HEAD > "$out/sdk-revision.txt"
+          bash "$run" "$out/submodules.log" 5m git submodule update --init --recursive
+          git submodule status --recursive > "$out/submodules.txt"
+          cp environment.yml "$GITHUB_WORKSPACE/qant-c-environment.yml"
+          sha256sum environment.yml "$GITHUB_WORKSPACE/qant-c-environment.yml" > "$out/environment-sha256.txt"
+          bash "$run" "$out/apt.log" 8m sudo apt-get install -y -qq gcc-13 g++-13 valgrind clang libclang-dev
+          bash "$run" "$out/rustup.log" 8m rustup toolchain install 1.93.0 --profile minimal --component llvm-tools-preview
+          url=https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit/releases/download/v2.5.1/qant-native-computing-toolkit-deb-cpu-backend-v2.5.1.zip
+          bash "$run" "$out/download.log" 5m curl -fLS --retry 2 "$url" -o "$RUNNER_TEMP/qant-deb.zip"
+          echo "dc22483849c54c30881122d4863ffc0ec908b6feaf5c3a66ef761f5d3ddb3520  $RUNNER_TEMP/qant-deb.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/qant-deb.zip" -d "$RUNNER_TEMP/qant-deb"
+          mapfile -t debs < <(find "$RUNNER_TEMP/qant-deb" -type f -name '*.deb' | grep -E 'amd64|x86_64')
+          test "${#debs[@]}" -eq 1
+          sha256sum "${debs[0]}" > "$out/deb-sha256.txt"
+          bash "$run" "$out/install-deb.log" 5m sudo apt-get install -y "${debs[0]}"
+          dpkg-query -W qant-native-computing-toolkit > "$out/installed-deb.txt"
+      - uses: conda-incubator/setup-miniconda@8ee1f361103df19b6f8c8655fd3967a8ecb162d5
+        with:
+          channels: conda-forge
+          auto-update-conda: true
+          environment-file: qant-c-environment.yml
+          activate-environment: qant-toolkit-dev
+          miniforge-version: latest
+      - name: Vendor C and C++ tests on released package
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-c-evidence"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          export CC=gcc-13 CXX=g++-13
+          conda list --explicit > "$out/conda-lock.txt"
+          cd "$RUNNER_TEMP/qant-src/tests_C/unit_tests"
+          cat "$GITHUB_WORKSPACE/research/qant/softmax/c_regression.inc" >> test.cpp
+          status=0
+          bash "$run" "$out/c-unit.log" 15m bash run_tests.sh -E logging || status=$?
+          test "$status" -eq 8
+          grep -q '1 tests failed out of 35' "$out/c-unit.log"
+          grep -q 'softmax finite common shift' "$out/c-unit.log"
+          ldd build/tests > "$out/release-ldd.txt"
+          cd ../memory_tests
+          bash "$run" "$out/c-memory.log" 20m bash run_tests.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qant-c-release-${{ github.run_id }}
+          path: ${{ runner.temp }}/qant-c-evidence/
+          retention-days: 7
+      - name: Source-built candidate Rust C interface
+        if: success()
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-c-evidence"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          export CC=gcc-13 CXX=g++-13
+          cd "$RUNNER_TEMP/qant-src"
+          cp "$GITHUB_WORKSPACE/research/qant/softmax/Cargo.lock" Cargo.lock
+          bash "$run" "$out/build-instrumented.log" 30m cargo +1.93.0 build --release --locked --no-default-features -F cpu-backend
+          so="$PWD/target/release/libqant_native_computing_toolkit.so"
+          sha256sum "$so" > "$out/instrumented-so-sha256.txt"
+          bash "$run" "$out/cmake-instrumented.log" 5m cmake -S tests_C/unit_tests -B "$RUNNER_TEMP/c-instrumented" -DTOOLKIT="$so" -DCMAKE_BUILD_RPATH="$(dirname "$so")"
+          bash "$run" "$out/compile-instrumented.log" 10m cmake --build "$RUNNER_TEMP/c-instrumented" -j2
+          ldd "$RUNNER_TEMP/c-instrumented/tests" > "$out/instrumented-ldd.txt"
+          grep -F "$so" "$out/instrumented-ldd.txt"
+          bash "$run" "$out/c-instrumented-tests.log" 10m ctest --test-dir "$RUNNER_TEMP/c-instrumented" -E logging --output-on-failure
+          bash "$run" "$out/cmake-memory.log" 5m cmake -S tests_C/memory_tests -B "$RUNNER_TEMP/c-memory-candidate" -DTOOLKIT="$so" -DCMAKE_BUILD_RPATH="$(dirname "$so")"
+          bash "$run" "$out/compile-memory.log" 10m cmake --build "$RUNNER_TEMP/c-memory-candidate" -j2
+          for name in test_memory_safety test_memory_safety_mul_elementwise test_memory_safety_mat test_memory_safety_linear_fprop_preloaded; do
+            ldd "$RUNNER_TEMP/c-memory-candidate/$name" | grep -F "$so" >> "$out/candidate-memory-ldd.txt"
+            bash "$run" "$out/candidate-$name.log" 5m valgrind --leak-check=full --show-leak-kinds=all --show-reachable=no --error-exitcode=1 "$RUNNER_TEMP/c-memory-candidate/$name"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: softmax-c-final-${{ github.run_id }}
+          path: ${{ runner.temp }}/qant-c-evidence/
+          retention-days: 7
