@@ -49,6 +49,17 @@ class AccuracyWitnesses(unittest.TestCase):
                           "output":e_output.tolist(),"implementation_vs_rounded_fp64":e_impl.tolist(),
                           "total":e_all.tolist()}),flush=True)
 
+    def test_kan_accumulation(self):
+        # Same mathematical invariant as the upstream v2.5.1 Rust regression.
+        x = np.zeros((1, 512), dtype=md.bfloat16)
+        phis = np.zeros((1, 512, 1), dtype=md.bfloat16)
+        ampls = np.ones_like(phis)
+        ks = np.array([0.5], dtype=md.bfloat16)
+        result = ai.calc_kan_layer_fprop(x, phis, ampls, ks).astype(float)
+        print(json.dumps({"sdk": __version__, "case": "kan_sum",
+                          "expected": 512, "actual": result.tolist()}), flush=True)
+        np.testing.assert_array_equal(result, [[512.]])
+
     def test_linear_batch_partition(self):
         rng=np.random.default_rng(3304)
         x=rng.normal(size=(16,120)).astype(md.bfloat16)
