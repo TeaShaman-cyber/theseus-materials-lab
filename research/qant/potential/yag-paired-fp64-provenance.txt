@@ -1,0 +1,6 @@
+source_revision=22a65ec001bf8a1df1f3483085a9ec1e9c82d2f8
+command=paired_yag.py total-potential.dat scf.in --case equal|imbalanced --compact --project-single --pair-fp64 --output RESULT
+runtime=existing SDK 2.5.1 CPU venv; FFTW_MEASURE 2 threads; RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1; PYTHONPATH=research/qant:research/qant/potential
+Single-sample timing; common independent postcheck and planning excluded. Input provenance unchanged from d72784b.
+c0054a62676bacf2b909c9a3fe40e5fd49b39219957b7db2e77d6e4d4d9d1635  research/qant/potential/yag-paired-fp64-equal-result.json
+3d8c5aed9dc9afdea05c00b590f4985bc7603bc97694cf35ea8a86a6e945335e  research/qant/potential/yag-paired-fp64-imbalanced-result.json
