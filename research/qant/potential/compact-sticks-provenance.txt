@@ -1,0 +1,4 @@
+source_revision=05b2a7e2a8f07db5658d78c1bf9df39c3f096bbe
+command=PYTHONPATH=research/qant:research/qant/potential python research/qant/potential/matched_sticks.py total-potential.dat scf.in yag-scf.log --preplanned --output RESULT
+runtime=existing SDK2.5.1 CPU venv; NumPy2.4.0; RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1; FFTW_MEASURE 2 threads; seed3335; nine rotating-order measurements after warm-up. No physical hardware. Identity backend is invalid DFT, timing control only. Earlier exploratory uncommitted preplanned-sticks.json remains local, not source-qualified evidence.
+e7b28cfb702aeecb8b41819a338e1fe4173adebde61a5a1689387979d59d4ca9  research/qant/potential/compact-sticks-result.json
