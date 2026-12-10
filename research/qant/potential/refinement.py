@@ -94,6 +94,8 @@ def main():
     parser.add_argument("scf", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--reuse", action="store_true")
+    parser.add_argument("--compare-degree", type=int, choices=[3,5,9])
+    parser.add_argument("--asymmetric", action="store_true")
     args = parser.parse_args()
     v, info = load_plot(args.plot)
     if v.shape != (128,)*3 or info["nat"] != 80 or info["ecutwfc"] != 50:
@@ -139,25 +141,46 @@ def main():
     arms = ("diagonal_pcg","diagonal_pcg_recompute","fp64_inner","quantized_inner","sdk_inner","sdk_inner_5","sdk_inner_9")
     if args.reuse:
         arms = ("diagonal_pcg", "fp64_inner", "quantized_inner", "sdk_inner", "sdk_inner_5", "sdk_inner_9")
+    if args.compare_degree:
+        if not args.reuse:
+            parser.error("--compare-degree requires --reuse")
+        arms = ("diagonal_pcg", "fp64_inner", "quantized_inner", "sdk_inner",
+                "fp64_inner_cheb", "quantized_inner_cheb", "sdk_inner_cheb")
     upper = float(t.max()+shift+np.max(np.abs(vs)))
     report["operator_norm_upper_estimate"] = upper
     report["residual_reuse"] = args.reuse
+    report["compare_degree"] = args.compare_degree
+    lo = 1+min(0.,float(w.min()))/float(d.min())
+    hi = 1+max(0.,float(w.max()))/float(d.min())
+    center = (lo+hi)/2 if args.asymmetric else 1.
+    q_cheb = (hi-lo)/(hi+lo) if args.asymmetric else bound
+    report["chebyshev_interval"] = [center*(1-q_cheb),center*(1+q_cheb)]
+    report["chebyshev_q"] = q_cheb
+    if args.asymmetric:
+        if not args.compare_degree:
+            parser.error("--asymmetric requires --compare-degree")
+        arms = ("fp64_inner_cheb","quantized_inner_cheb","sdk_inner_cheb")
     for name in arms:
         count = [0]
-        def direction(r, name=name, count=count):
-            z = r/d
-            steps = 4 if name.endswith("_5") else 8 if name.endswith("_9") else 2
-            for _ in range(steps):
+        ranges = []
+        def direction(r, name=name, count=count, ranges=ranges):
+            degree = args.compare_degree or (5 if name.endswith("_5") else 9 if name.endswith("_9") else 3)
+            initial_norm = norm(r/d)
+            def eval_w(z):
                 count[0] += 1
-                if name == "fp64_inner":
-                    wz = apply_projected(lift(z),w,m)[m]
-                else:
-                    modes = ("sdk",)*3 if name.startswith("sdk_inner") else ("quantized_io",)*3
-                    # Normalize the correction before BF16 conversion. Restore
-                    # scale afterward to avoid magnitude-dependent underflow.
-                    s = norm(z)
-                    wz = operator(lift(z/s),w,modes)[m]*s if s else np.zeros_like(z)
-                z = (r-wz)/d
+                scale = norm(z)
+                if initial_norm:
+                    ranges.append(scale/initial_norm)
+                if name.startswith("fp64_inner"):
+                    return apply_projected(lift(z),w,m)[m]
+                modes = ("sdk",)*3 if name.startswith("sdk_inner") else ("quantized_io",)*3
+                return operator(lift(z/scale),w,modes)[m]*scale if scale else np.zeros_like(z)
+            if name.endswith("_cheb"):
+                from chebyshev import chebyshev_direction
+                return chebyshev_direction(r,d,eval_w,degree,q_cheb,center=center)
+            z = r/d
+            for _ in range(degree-1):
+                z = (r-eval_w(z))/d
             return z
 
         start = time.perf_counter()
@@ -170,6 +193,7 @@ def main():
             x, row = refine(b,apply,direction,d,tol,25)
         row["seconds_single_sample"] = time.perf_counter()-start
         row["inner_operator_calls"] = count[0]
+        row["max_inner_input_norm_over_initial"] = max(ranges) if ranges else None
         residual = norm(b-apply(x))
         row["postcheck_exact_calls"] = 1
         row["verified_relative_residual"] = residual/norm(b)
