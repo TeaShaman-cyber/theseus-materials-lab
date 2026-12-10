@@ -1,0 +1,174 @@
+name: QANT CPU numerical pilot and native QA
+on:
+  push:
+    branches: ['research/33-qant-cpu']
+    paths: ['research/qant/**', '.github/workflows/qant-cpu.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wheel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        operation: [dft, linear]
+    env:
+      PYTHONUNBUFFERED: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      RAYON_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Pinned public CPU wheel and environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-evidence"
+          mkdir -p "$out" "$RUNNER_TEMP/qant-wheel"
+          git rev-parse HEAD > "$out/revision.txt"
+          lscpu > "$out/cpu.txt"
+          python --version > "$out/python.txt"
+          url=https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit/releases/download/v2.5.0/qant-native-computing-toolkit-wheels-cpu-backend-v2.5.0.zip
+          bash research/qant/run_logged.sh "$out/download.log" 5m curl -fLS --retry 2 "$url" -o "$RUNNER_TEMP/qant-wheel.zip"
+          echo "0f7ca623b228b1eb6441a2d40be00f3cdc5524f2df35ab5190591fa1c946a0e7  $RUNNER_TEMP/qant-wheel.zip" | sha256sum -c | tee "$out/checksum.log"
+          unzip -q "$RUNNER_TEMP/qant-wheel.zip" -d "$RUNNER_TEMP/qant-wheel"
+          mapfile -t wheels < <(find "$RUNNER_TEMP/qant-wheel" -type f -name '*linux*x86_64.whl')
+          test "${#wheels[@]}" -eq 1
+          sha256sum "${wheels[0]}" > "$out/wheel-sha256.txt"
+          bash research/qant/run_logged.sh "$out/install.log" 10m python -m pip install --only-binary=:all: numpy==2.4.0 ml-dtypes==0.6.0 coverage==7.18.0
+          bash research/qant/run_logged.sh "$out/wheel-install.log" 3m python -m pip install --no-deps "${wheels[0]}"
+          python -m pip freeze > "$out/packages.txt"
+          python -m pip check
+          python -c 'import numpy as np;np.show_config()' > "$out/blas.txt"
+      - name: Independent numerical controls and uninstrumented timing
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-evidence"
+          bash research/qant/run_logged.sh "$out/controls.log" 2m python research/qant/test_benchmark.py
+          bash research/qant/run_logged.sh "$out/benchmark.jsonl" 10m python research/qant/benchmark.py "${{ matrix.operation }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qant-wheel-${{ matrix.operation }}-timing-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qant-evidence/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Separate instrumented Python QA (not timing evidence)
+        if: success()
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-evidence"
+          export COVERAGE_FILE="$out/coverage-data"
+          export PYTHONPATH="$GITHUB_WORKSPACE/research/qant"
+          bash research/qant/run_logged.sh "$out/coverage-control.log" 2m python -m coverage run --branch --source=benchmark -m unittest test_benchmark
+          python -m coverage json -o "$out/harness-coverage.json"
+          python -m coverage erase
+          bash research/qant/run_logged.sh "$out/coverage-run.log" 10m python -m coverage run --branch --source=qant_native_computing_toolkit -m benchmark "${{ matrix.operation }}"
+          python -m coverage json -o "$out/sdk-python-coverage.json"
+          python -m coverage report > "$out/sdk-python-coverage.txt"
+          python - <<'PY' > "$out/sdk-python-source-hashes.txt"
+          from pathlib import Path
+          import hashlib
+          import qant_native_computing_toolkit as sdk
+          p = Path(sdk.__file__).parent
+          for f in sorted(p.rglob("*.py")):
+              print(hashlib.sha256(f.read_bytes()).hexdigest(), f.relative_to(p))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qant-wheel-${{ matrix.operation }}-final-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qant-evidence/
+          retention-days: 7
+          if-no-files-found: warn
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: '4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exact upstream source and native tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-native-evidence"
+          mkdir -p "$out" "$RUNNER_TEMP/qant-cov-bin"
+          git rev-parse HEAD > "$out/research-revision.txt"
+          lscpu > "$out/cpu.txt"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          bash "$run" "$out/clone.log" 5m git clone --no-checkout https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit.git "$RUNNER_TEMP/qant-src"
+          cd "$RUNNER_TEMP/qant-src"
+          git checkout --detach 09d8b7047c971de7c5a1d51d729330d5e9b7fa69
+          test "$(git rev-parse HEAD)" = 09d8b7047c971de7c5a1d51d729330d5e9b7fa69
+          git rev-parse HEAD > "$out/sdk-revision.txt"
+          bash "$run" "$out/submodules.log" 5m git submodule update --init --recursive
+          git submodule status --recursive > "$out/submodules.txt"
+          bash "$run" "$out/apt-update.log" 5m sudo apt-get update -qq
+          bash "$run" "$out/apt-install.log" 8m sudo apt-get install -y -qq libclang-dev clang
+          bash "$run" "$out/rustup.log" 8m rustup toolchain install 1.93.0 --profile minimal --component llvm-tools-preview --component clippy --component rustfmt
+          rustc --version > "$out/rust.txt"
+          cargo --version >> "$out/rust.txt"
+          url=https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.4/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz
+          bash "$run" "$out/cov-download.log" 5m curl -fLS --retry 2 "$url" -o "$RUNNER_TEMP/qant-cov.tar.gz"
+          echo "d01fe75620737e7319bedcee93cd3a44d312ed0c0702cff6d4ea3e1a1f98b482  $RUNNER_TEMP/qant-cov.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/qant-cov.tar.gz" -C "$RUNNER_TEMP/qant-cov-bin"
+          echo "$RUNNER_TEMP/qant-cov-bin" >> "$GITHUB_PATH"
+          bash "$run" "$out/lock.log" 5m cargo generate-lockfile
+          cp Cargo.lock "$out/"
+          cargo tree --locked --no-default-features -F cpu-backend > "$out/cargo-tree.txt"
+          git ls-files '*.rs' '*.py' | xargs sha256sum > "$out/source-hashes.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qant-native-setup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qant-native-evidence/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Native source coverage and tests
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-native-evidence"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          cd "$RUNNER_TEMP/qant-src"
+          cargo llvm-cov --version > "$out/coverage-tool.txt"
+          status=0
+          bash "$run" "$out/native-tests.log" 35m cargo llvm-cov --no-report --locked --no-default-features -F cpu-backend --lib --benches --verbose || status=$?
+          printf '%s\n' "$status" > "$out/test-status.txt"
+          bash "$run" "$out/coverage-json.log" 5m cargo llvm-cov report --json --output-path "$out/coverage.json" || exit 1
+          bash "$run" "$out/coverage-lcov.log" 5m cargo llvm-cov report --lcov --output-path "$out/coverage.lcov" || exit 1
+          exit "$status"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qant-native-coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qant-native-evidence/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Native style and static checks
+        if: success()
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-native-evidence"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          cd "$RUNNER_TEMP/qant-src"
+          bash "$run" "$out/fmt.log" 2m cargo fmt --check
+          bash "$run" "$out/clippy.log" 12m cargo clippy --locked --no-default-features -F cpu-backend -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qant-native-final-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qant-native-evidence/
+          retention-days: 7
+          if-no-files-found: warn
