@@ -1,0 +1,105 @@
+name: QANT CPU C and C++ interface qualification
+on:
+  push:
+    branches: ['research/33-qant-c-qa']
+    paths: ['.github/workflows/qant-c-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Pinned source and published CPU package
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-c-evidence"
+          mkdir -p "$out" "$RUNNER_TEMP/qant-deb"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          git rev-parse HEAD > "$out/research-revision.txt"
+          bash "$run" "$out/clone.log" 5m git clone --no-checkout https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit.git "$RUNNER_TEMP/qant-src"
+          cd "$RUNNER_TEMP/qant-src"
+          git checkout --detach 71d7cefe2882a75a953c39b7bb84a878455d779e
+          git rev-parse HEAD > "$out/sdk-revision.txt"
+          bash "$run" "$out/submodules.log" 5m git submodule update --init --recursive
+          git submodule status --recursive > "$out/submodules.txt"
+          bash "$run" "$out/apt.log" 8m sudo apt-get install -y -qq gcc-13 g++-13 valgrind clang libclang-dev
+          bash "$run" "$out/rustup.log" 8m rustup toolchain install 1.93.0 --profile minimal --component llvm-tools-preview
+          url=https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit/releases/download/v2.5.1/qant-native-computing-toolkit-deb-cpu-backend-v2.5.1.zip
+          bash "$run" "$out/download.log" 5m curl -fLS --retry 2 "$url" -o "$RUNNER_TEMP/qant-deb.zip"
+          echo "dc22483849c54c30881122d4863ffc0ec908b6feaf5c3a66ef761f5d3ddb3520  $RUNNER_TEMP/qant-deb.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/qant-deb.zip" -d "$RUNNER_TEMP/qant-deb"
+          mapfile -t debs < <(find "$RUNNER_TEMP/qant-deb" -type f -name '*.deb' | grep -E 'amd64|x86_64')
+          test "${#debs[@]}" -eq 1
+          sha256sum "${debs[0]}" > "$out/deb-sha256.txt"
+          bash "$run" "$out/install-deb.log" 5m sudo apt-get install -y "${debs[0]}"
+          dpkg-query -W qant-native-computing-toolkit > "$out/installed-deb.txt"
+      - uses: conda-incubator/setup-miniconda@8ee1f361103df19b6f8c8655fd3967a8ecb162d5
+        with:
+          channels: conda-forge
+          auto-update-conda: true
+          environment-file: ${{ runner.temp }}/qant-src/environment.yml
+          activate-environment: qant-toolkit-dev
+          miniforge-version: latest
+      - name: Vendor C and C++ tests on released package
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-c-evidence"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          export CC=gcc-13 CXX=g++-13
+          conda list --explicit > "$out/conda-lock.txt"
+          cd "$RUNNER_TEMP/qant-src/tests_C/unit_tests"
+          bash "$run" "$out/c-unit.log" 15m bash run_tests.sh -E logging
+          ldd build/tests > "$out/release-ldd.txt"
+          cd ../memory_tests
+          bash "$run" "$out/c-memory.log" 20m bash run_tests.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qant-c-release-${{ github.run_id }}
+          path: ${{ runner.temp }}/qant-c-evidence/
+          retention-days: 7
+      - name: Source-built instrumented Rust C interface
+        if: success()
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qant-c-evidence"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          export CC=gcc-13 CXX=g++-13
+          cd "$RUNNER_TEMP/qant-src"
+          cp "$GITHUB_WORKSPACE/research/qant/softmax/Cargo.lock" Cargo.lock
+          export RUSTFLAGS='-C instrument-coverage'
+          export CARGO_PROFILE_RELEASE_DEBUG=1
+          export LLVM_PROFILE_FILE="$out/c-%p-%m.profraw"
+          bash "$run" "$out/build-instrumented.log" 30m cargo +1.93.0 build --release --locked --no-default-features -F cpu-backend
+          so="$PWD/target/release/libqant_native_computing_toolkit.so"
+          sha256sum "$so" > "$out/instrumented-so-sha256.txt"
+          bash "$run" "$out/cmake-instrumented.log" 5m cmake -S tests_C/unit_tests -B "$RUNNER_TEMP/c-instrumented" -DTOOLKIT="$so" -DCMAKE_BUILD_RPATH="$(dirname "$so")"
+          bash "$run" "$out/compile-instrumented.log" 10m cmake --build "$RUNNER_TEMP/c-instrumented" -j2
+          ldd "$RUNNER_TEMP/c-instrumented/tests" > "$out/instrumented-ldd.txt"
+          grep -F "$so" "$out/instrumented-ldd.txt"
+          bash "$run" "$out/c-instrumented-tests.log" 10m ctest --test-dir "$RUNNER_TEMP/c-instrumented" -E logging --output-on-failure
+          llvm="$(rustc +1.93.0 --print sysroot)/lib/rustlib/$(rustc +1.93.0 -vV | sed -n 's/^host: //p')/bin"
+          shopt -s nullglob
+          profiles=("$out"/c-*.profraw)
+          test "${#profiles[@]}" -gt 0
+          "$llvm/llvm-profdata" merge -sparse "${profiles[@]}" -o "$out/c.profdata"
+          "$llvm/llvm-cov" export "$so" -instr-profile="$out/c.profdata" -ignore-filename-regex='/\.cargo/registry|/rustc/' > "$out/c-rust-coverage.json"
+          "$llvm/llvm-cov" export "$so" -format=lcov -instr-profile="$out/c.profdata" -ignore-filename-regex='/\.cargo/registry|/rustc/' > "$out/c-rust-coverage.lcov"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qant-c-final-${{ github.run_id }}
+          path: ${{ runner.temp }}/qant-c-evidence/
+          retention-days: 7
