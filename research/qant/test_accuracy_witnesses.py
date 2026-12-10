@@ -49,6 +49,24 @@ class AccuracyWitnesses(unittest.TestCase):
                           "output":e_output.tolist(),"implementation_vs_rounded_fp64":e_impl.tolist(),
                           "total":e_all.tolist()}),flush=True)
 
+    def test_synthetic_router_tie(self):
+        # Exact two-expert linear router, deterministic first-index tie break.
+        x = np.array([[127/128, 1]], dtype=md.bfloat16)
+        w = np.array([[129/128, -1], [0, 0]], dtype=md.bfloat16)
+        for exponent in (-4, 0, 4):
+            q = (w.astype(np.float32) * 2.0**exponent).astype(md.bfloat16)
+            exact = [sum(Fraction(float(a))*Fraction(float(b))
+                         for a, b in zip(x[0], row)) for row in q]
+            y = native.linear_fprop(x, q).astype(float)[0]
+            print(json.dumps({"sdk": __version__, "case": "synthetic_router",
+                              "scale_power": exponent, "exact": list(map(str, exact)),
+                              "sdk_logits": y.tolist(),
+                              "exact_choice": max(range(2), key=exact.__getitem__),
+                              "sdk_choice": int(np.argmax(y))}), flush=True)
+            self.assertLess(exact[0], exact[1])
+            np.testing.assert_array_equal(y, [0., 0.])
+            self.assertEqual(int(np.argmax(y)), 0)
+
     def test_kan_accumulation(self):
         # Same mathematical invariant as the upstream v2.5.1 Rust regression.
         x = np.zeros((1, 512), dtype=md.bfloat16)
