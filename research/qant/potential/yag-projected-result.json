@@ -1,0 +1,83 @@
+{
+  "sdk_version": "2.5.1",
+  "devices": [
+    [
+      0,
+      "cpu_backend_0"
+    ],
+    [
+      1,
+      "cpu_backend_1"
+    ],
+    [
+      2,
+      "cpu_backend_2"
+    ],
+    [
+      10,
+      "cpu_backend_gen2p_10"
+    ],
+    [
+      11,
+      "cpu_backend_gen2p_11"
+    ],
+    [
+      12,
+      "cpu_backend_gen2p_12"
+    ]
+  ],
+  "numpy": "2.4.0",
+  "ml_dtypes": "0.6.0",
+  "seed": 3333,
+  "potential_sha256": "4a68439d72f92454ca0dad6b0357465ff94d7dc6b65cc8db63f29e5dd3254d92",
+  "scf_sha256": "0e56e04c6130ceaa77dea53322c5614be4d0f5d7d272a89ede78a3fe5f036633",
+  "basis_index_spans": [
+    44,
+    44,
+    44
+  ],
+  "basis_count": 34881,
+  "difference_support_count": 275687,
+  "smooth_count_at_200Ry": 277943,
+  "dense_count_at_400Ry": 787253,
+  "full_reference_norm": 1.75935340067571,
+  "exact_difference_support_error": 2.642874147412965e-16,
+  "smooth_projection_error": 4.169946934432813e-16,
+  "truncation": [
+    {
+      "retained": 127,
+      "relative_l2": 0.6442720868073114,
+      "full_grid_bound": 9.711403813711245
+    },
+    {
+      "retained": 511,
+      "relative_l2": 0.3740129688755143,
+      "full_grid_bound": 6.5432433028792705
+    },
+    {
+      "retained": 2047,
+      "relative_l2": 0.1678399380052302,
+      "full_grid_bound": 2.5038093840060185
+    },
+    {
+      "retained": 8191,
+      "relative_l2": 0.034169733796097015,
+      "full_grid_bound": 1.9146873869835215
+    },
+    {
+      "retained": 32767,
+      "relative_l2": 0.009364538018446597,
+      "full_grid_bound": 0.21280928249799658
+    },
+    {
+      "retained": 131071,
+      "relative_l2": 0.0006181409885103324,
+      "full_grid_bound": 0.20806283418828286
+    }
+  ],
+  "sdk": {
+    "quantized_io": 0.0032972263104455433,
+    "one_axis": 0.004061565457136179,
+    "all": 0.01036885676883851
+  }
+}
