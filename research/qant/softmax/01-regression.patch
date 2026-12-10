@@ -1,0 +1,27 @@
+diff --git a/src/non_linear.rs b/src/non_linear.rs
+index 785be67..9f52eab 100644
+--- a/src/non_linear.rs
++++ b/src/non_linear.rs
+@@ -288,6 +288,22 @@ mod tests {
+         assert_eq!(res.data(), expected);
+     }
+ 
++    #[test]
++    fn softmax_finite_shift_regression() {
++        let v = test_utils::to_bf16s(&vec![0., 0., 100., 100., -100., -100.]);
++        let features = QantTensor2::new(v, [3, 2]).unwrap();
++        let res = softmax_fprop(0, &features).unwrap();
++        assert_eq!(res.data(), test_utils::to_bf16s(&vec![0.5; 6]));
++    }
++
++    #[test]
++    fn softmax_large_finite_range() {
++        let v = test_utils::to_bf16s(&vec![-3.0e38_f32, 3.0e38_f32]);
++        let features = QantTensor2::new(v, [1, 2]).unwrap();
++        let res = softmax_fprop(0, &features).unwrap();
++        assert_eq!(res.data(), test_utils::to_bf16s(&vec![0., 1.]));
++    }
++
+     #[test]
+     fn softmax_batched_test() {
+         let rows = [

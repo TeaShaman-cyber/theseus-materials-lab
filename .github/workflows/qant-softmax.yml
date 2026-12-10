@@ -1,0 +1,78 @@
+name: QANT softmax stability experiment
+on:
+  push:
+    branches: ['research/33-softmax-stability']
+    paths: ['research/qant/softmax/**', '.github/workflows/qant-softmax.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: '4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Pinned source and toolchain
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/softmax-evidence"
+          mkdir -p "$out"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          git rev-parse HEAD > "$out/research-revision.txt"
+          bash "$run" "$out/clone.log" 5m git clone --no-checkout https://github.com/Q-ANT-GmbH/qant_native_computing_toolkit.git "$RUNNER_TEMP/qant-src"
+          cd "$RUNNER_TEMP/qant-src"
+          git checkout --detach 71d7cefe2882a75a953c39b7bb84a878455d779e
+          git rev-parse HEAD > "$out/sdk-revision.txt"
+          bash "$run" "$out/submodules.log" 5m git submodule update --init --recursive
+          git submodule status --recursive > "$out/submodules.txt"
+          bash "$run" "$out/apt.log" 8m sudo apt-get install -y -qq libclang-dev clang
+          bash "$run" "$out/rustup.log" 8m rustup toolchain install 1.93.0 --profile minimal --component clippy --component rustfmt
+          rustc --version > "$out/rust.txt"
+          cp "$GITHUB_WORKSPACE/research/qant/softmax/Cargo.lock" Cargo.lock
+          sha256sum Cargo.lock > "$out/lock-sha256.txt"
+          git apply --check "$GITHUB_WORKSPACE/research/qant/softmax/01-regression.patch"
+          git apply "$GITHUB_WORKSPACE/research/qant/softmax/01-regression.patch"
+      - name: RED on unmodified implementation
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/softmax-evidence"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          cd "$RUNNER_TEMP/qant-src"
+          status=0
+          bash "$run" "$out/red.log" 25m cargo +1.93.0 test --locked --no-default-features -F cpu-backend --lib softmax_ || status=$?
+          echo "$status" > "$out/red-status.txt"
+          test "$status" -eq 101
+          grep -q 'softmax_finite_shift_regression ... FAILED' "$out/red.log"
+          grep -q 'softmax_large_finite_range ... FAILED' "$out/red.log"
+          grep -q '2 failed' "$out/red.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: softmax-red-${{ github.run_id }}
+          path: ${{ runner.temp }}/softmax-evidence/
+          retention-days: 7
+      - name: GREEN on candidate and native regression suite
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/softmax-evidence"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          cd "$RUNNER_TEMP/qant-src"
+          git restore src/non_linear.rs
+          git apply --check "$GITHUB_WORKSPACE/research/qant/softmax/02-candidate.patch"
+          git apply "$GITHUB_WORKSPACE/research/qant/softmax/02-candidate.patch"
+          git diff --check
+          git diff > "$out/applied.patch"
+          bash "$run" "$out/green.log" 10m cargo +1.93.0 test --locked --no-default-features -F cpu-backend --lib --benches
+          bash "$run" "$out/fmt.log" 2m cargo +1.93.0 fmt --check
+          bash "$run" "$out/clippy.log" 12m cargo +1.93.0 clippy --locked --no-default-features -F cpu-backend -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: softmax-final-${{ github.run_id }}
+          path: ${{ runner.temp }}/softmax-evidence/
+          retention-days: 7
