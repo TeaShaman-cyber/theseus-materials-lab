@@ -1,0 +1,5 @@
+source_revision=b3dd2c36fec6f64036eac8fd89de6f002e7ce03b
+command=PYTHONPATH=research/qant:research/qant/potential python research/qant/potential/dft16_symmetry.py --output RESULT
+runtime=existing SDK 2.5.1 CPU venv; NumPy 2.4.0; ml_dtypes 0.6.0; RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+seed=3336; 512 inputs per population; reference NumPy FP64. No physical NPU or timing measurement.
+316f65e85bf4a9d195a71187acf2bc4dcbf5731842373057f7390b1e7b8e59ca  research/qant/potential/dft16-symmetry-result.json
