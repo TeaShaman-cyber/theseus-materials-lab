@@ -93,6 +93,7 @@ def main():
     parser.add_argument("plot", type=Path)
     parser.add_argument("scf", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--reuse", action="store_true")
     args = parser.parse_args()
     v, info = load_plot(args.plot)
     if v.shape != (128,)*3 or info["nat"] != 80 or info["ecutwfc"] != 50:
@@ -135,7 +136,13 @@ def main():
               "sdk_version": __version__, "devices": devices, "seed": 3334,
               "basis": int(m.sum()), "shift_Ry": shift, "lower_bound_Ry": lower,
               "exact_inner_contraction_bound": bound, "tol": tol, "arms": {}}
-    for name in ("diagonal_pcg","diagonal_pcg_recompute","fp64_inner","quantized_inner","sdk_inner","sdk_inner_5","sdk_inner_9"):
+    arms = ("diagonal_pcg","diagonal_pcg_recompute","fp64_inner","quantized_inner","sdk_inner","sdk_inner_5","sdk_inner_9")
+    if args.reuse:
+        arms = ("diagonal_pcg", "fp64_inner", "quantized_inner", "sdk_inner", "sdk_inner_5", "sdk_inner_9")
+    upper = float(t.max()+shift+np.max(np.abs(vs)))
+    report["operator_norm_upper_estimate"] = upper
+    report["residual_reuse"] = args.reuse
+    for name in arms:
         count = [0]
         def direction(r, name=name, count=count):
             z = r/d
@@ -156,6 +163,9 @@ def main():
         start = time.perf_counter()
         if name.startswith("diagonal_pcg"):
             x, row = pcg(b,apply,d,tol,40,recompute_each=name.endswith("recompute"))
+        elif args.reuse:
+            from residual_reuse import refine_reuse
+            x, row = refine_reuse(b,apply,direction,d,tol,25,upper)
         else:
             x, row = refine(b,apply,direction,d,tol,25)
         row["seconds_single_sample"] = time.perf_counter()-start

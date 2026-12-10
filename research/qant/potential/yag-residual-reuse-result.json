@@ -1,0 +1,256 @@
+{
+  "potential_sha256": "4a68439d72f92454ca0dad6b0357465ff94d7dc6b65cc8db63f29e5dd3254d92",
+  "sdk_version": "2.5.1",
+  "devices": [
+    [
+      0,
+      "cpu_backend_0"
+    ],
+    [
+      1,
+      "cpu_backend_1"
+    ],
+    [
+      2,
+      "cpu_backend_2"
+    ],
+    [
+      10,
+      "cpu_backend_gen2p_10"
+    ],
+    [
+      11,
+      "cpu_backend_gen2p_11"
+    ],
+    [
+      12,
+      "cpu_backend_gen2p_12"
+    ]
+  ],
+  "seed": 3334,
+  "basis": 34881,
+  "shift_Ry": 20.0,
+  "lower_bound_Ry": 4.154006719903579,
+  "exact_inner_contraction_bound": 0.7855810275330319,
+  "tol": 1e-10,
+  "arms": {
+    "diagonal_pcg": {
+      "converged": true,
+      "iterations": 12,
+      "exact_calls": 13,
+      "history": [
+        1.0,
+        0.04782782172489206,
+        0.009268790846291678,
+        0.001940884301560108,
+        0.00041707689546708287,
+        6.045256913324957e-05,
+        7.226782463006005e-06,
+        8.002751116145336e-07,
+        1.1210815447983358e-07,
+        1.368012219716019e-08,
+        1.618037372735709e-09,
+        1.1930664980535935e-10,
+        9.704064190225197e-12
+      ],
+      "seconds_single_sample": 0.666647910955362,
+      "inner_operator_calls": 0,
+      "postcheck_exact_calls": 1,
+      "verified_relative_residual": 9.704064190225197e-12,
+      "relative_solution_error": 9.615205071879141e-12,
+      "a_posteriori_error_bound": 6.758797550562415e-11
+    },
+    "fp64_inner": {
+      "converged": true,
+      "iterations": 7,
+      "exact_calls": 8,
+      "fallbacks": 0,
+      "refreshes": 1,
+      "rejected_recursive": 0,
+      "reused_trials": 7,
+      "history": [
+        1.0,
+        0.004287894068260424,
+        0.00018560283569074524,
+        7.85085856093926e-06,
+        4.143724913383724e-07,
+        2.0570634691770112e-08,
+        1.1555976405748077e-09,
+        6.112705538030283e-11
+      ],
+      "heuristic_gap_history": [
+        0.0,
+        4.503988125805837e-13,
+        6.220020381305912e-13,
+        7.9064796534193e-13,
+        9.591758272418212e-13,
+        1.1276983025556185e-12,
+        1.2962205430744459e-12,
+        2.2536564476638077e-13
+      ],
+      "observed_refresh_discrepancies": [
+        1.6357131204667294e-16
+      ],
+      "verified_residual": 6.112705538030283e-11,
+      "gap_certified": false,
+      "seconds_single_sample": 1.098100602044724,
+      "inner_operator_calls": 14,
+      "postcheck_exact_calls": 1,
+      "verified_relative_residual": 6.112705538030283e-11,
+      "relative_solution_error": 1.0677281136105116e-10,
+      "a_posteriori_error_bound": 4.257447025068537e-10
+    },
+    "quantized_inner": {
+      "converged": true,
+      "iterations": 7,
+      "exact_calls": 8,
+      "fallbacks": 0,
+      "refreshes": 1,
+      "rejected_recursive": 0,
+      "reused_trials": 7,
+      "history": [
+        1.0,
+        0.004287792471329947,
+        0.00018611598670985766,
+        7.91188696906769e-06,
+        4.197025444766643e-07,
+        2.099617292931679e-08,
+        1.1837744989975856e-09,
+        6.301539616316488e-11
+      ],
+      "heuristic_gap_history": [
+        0.0,
+        4.5039931931113066e-13,
+        6.21999433487053e-13,
+        7.906455587092478e-13,
+        9.591734440196653e-13,
+        1.1276959227704752e-12,
+        1.296218163514619e-12,
+        2.2536564476626904e-13
+      ],
+      "observed_refresh_discrepancies": [
+        1.6224076278583188e-16
+      ],
+      "verified_residual": 6.301539616316488e-11,
+      "gap_certified": false,
+      "seconds_single_sample": 2.138091705972329,
+      "inner_operator_calls": 14,
+      "postcheck_exact_calls": 1,
+      "verified_relative_residual": 6.301539616316488e-11,
+      "relative_solution_error": 1.0964453477554305e-10,
+      "a_posteriori_error_bound": 4.38896834240165e-10
+    },
+    "sdk_inner": {
+      "converged": true,
+      "iterations": 7,
+      "exact_calls": 8,
+      "fallbacks": 0,
+      "refreshes": 1,
+      "rejected_recursive": 0,
+      "reused_trials": 7,
+      "history": [
+        1.0,
+        0.0044747852907657815,
+        0.00020191865317544034,
+        9.176698812871242e-06,
+        5.12724313907147e-07,
+        2.7385066137780862e-08,
+        1.5956407398954186e-09,
+        8.9508398843219e-11
+      ],
+      "heuristic_gap_history": [
+        0.0,
+        4.503866544218582e-13,
+        6.220810562528442e-13,
+        7.907367258103853e-13,
+        9.592653542549847e-13,
+        1.1277878918648033e-12,
+        1.296310136563234e-12,
+        2.2536564476652963e-13
+      ],
+      "observed_refresh_discrepancies": [
+        1.6073114372742696e-16
+      ],
+      "verified_residual": 8.9508398843219e-11,
+      "gap_certified": false,
+      "seconds_single_sample": 5.68879886996001,
+      "inner_operator_calls": 14,
+      "postcheck_exact_calls": 1,
+      "verified_relative_residual": 8.9508398843219e-11,
+      "relative_solution_error": 1.51715715160629e-10,
+      "a_posteriori_error_bound": 6.234183276175062e-10
+    },
+    "sdk_inner_5": {
+      "converged": true,
+      "iterations": 5,
+      "exact_calls": 6,
+      "fallbacks": 0,
+      "refreshes": 1,
+      "rejected_recursive": 0,
+      "reused_trials": 5,
+      "history": [
+        1.0,
+        0.0011056534803696207,
+        1.5183505759249216e-05,
+        2.0657749178384915e-07,
+        3.1266771313083508e-09,
+        4.546042119500188e-11
+      ],
+      "heuristic_gap_history": [
+        0.0,
+        4.506613025687391e-13,
+        6.19957551280531e-13,
+        7.884892041341574e-13,
+        9.570115706939185e-13,
+        2.253656447642656e-13
+      ],
+      "observed_refresh_discrepancies": [
+        1.4946050400347316e-16
+      ],
+      "verified_residual": 4.546042119500188e-11,
+      "gap_certified": false,
+      "seconds_single_sample": 8.388403607998043,
+      "inner_operator_calls": 20,
+      "postcheck_exact_calls": 1,
+      "verified_relative_residual": 4.546042119500188e-11,
+      "relative_solution_error": 7.795480626864609e-11,
+      "a_posteriori_error_bound": 3.166279379415193e-10
+    },
+    "sdk_inner_9": {
+      "converged": true,
+      "iterations": 4,
+      "exact_calls": 5,
+      "fallbacks": 0,
+      "refreshes": 1,
+      "rejected_recursive": 0,
+      "reused_trials": 4,
+      "history": [
+        1.0,
+        0.0006056675542821812,
+        1.8421755110186524e-06,
+        7.507277704236043e-09,
+        3.1715730633331823e-11
+      ],
+      "heuristic_gap_history": [
+        0.0,
+        4.507079991777409e-13,
+        6.19543598506304e-13,
+        7.880668220287778e-13,
+        2.253656447642191e-13
+      ],
+      "observed_refresh_discrepancies": [
+        1.4288125967789331e-16
+      ],
+      "verified_residual": 3.1715730633331823e-11,
+      "gap_certified": false,
+      "seconds_single_sample": 12.734109448967502,
+      "inner_operator_calls": 32,
+      "postcheck_exact_calls": 1,
+      "verified_relative_residual": 3.1715730633331823e-11,
+      "relative_solution_error": 4.371635981750821e-11,
+      "a_posteriori_error_bound": 2.2089734601589225e-10
+    }
+  },
+  "operator_norm_upper_estimate": 85.77485018105656,
+  "residual_reuse": true
+}
