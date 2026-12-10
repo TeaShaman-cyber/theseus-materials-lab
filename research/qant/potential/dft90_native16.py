@@ -96,6 +96,18 @@ def transform_axis(x,axis,op,method,inverse=False,batch_rows=512):
     return np.moveaxis(out.reshape(moved.shape),-1,axis)
 
 
+def local_operator(x,v,op,method='hybrid6'):
+    if x.shape!=v.shape or not x.ndim or any(n!=90 for n in x.shape):
+        raise ValueError('matching length90 axes required')
+    z=x
+    for axis in range(x.ndim):
+        z=transform_axis(z,axis,op,method,inverse=True)
+    z=z*v
+    for axis in reversed(range(x.ndim)):
+        z=transform_axis(z,axis,op,method)
+    return z
+
+
 def main():
     import ml_dtypes as md
     from qant_native_computing_toolkit import __version__, generic, native

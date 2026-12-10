@@ -26,7 +26,10 @@ def main():
     p.add_argument('--compact',action='store_true')
     p.add_argument('--project-single',action='store_true')
     p.add_argument('--pair-fp64',action='store_true')
+    p.add_argument('--native16',action='store_true')
     args = p.parse_args()
+    if args.native16 and not (args.compact and args.project_single and args.pair_fp64):
+        p.error('--native16 requires compact projected paired FP64 mode')
     if args.pair_fp64 and not (args.compact and args.project_single):
         p.error('--pair-fp64 requires --compact --project-single')
     if args.project_single and not args.compact:
@@ -99,14 +102,22 @@ def main():
         results['pcg_paired']={'seconds':time.perf_counter()-start,'operator_calls':counts,
                                'bands':[checked(i,x,r) for i,(x,r) in enumerate(rows)]}
         print('pcg_paired',results['pcg_paired']['seconds'],counts,flush=True)
+        native_op=None
+        if args.native16:
+            import ml_dtypes as md
+            from qant_native_computing_toolkit import native
+            from dft90_native16 import DFT16, local_operator
+            native_op=DFT16(lambda a:native.dft(np.ascontiguousarray(a,dtype=md.bcomplex32)).astype(complex))
         def raw(z):
+            if args.native16:
+                return local_operator(lift(z),w,native_op)[m]
             if args.compact:
                 return packed_operator(lift(z),w)[m]
             return packed_operator(z,w)*m
         def normalized_raw(x):
             s=norm(x)
             return raw(x/s)*s if s else np.zeros_like(x)
-        for arm in ('separate','balanced','unbalanced'):
+        for arm in (('balanced',) if args.native16 else ('separate','balanced','unbalanced')):
             if arm=='unbalanced' and args.case=='equal':
                 continue
             calls={1:0,2:0}
@@ -152,9 +163,9 @@ def main():
                 rows,rounds=solve_pair(b,apply,d,direction,tol,50,upper)
             seconds=time.perf_counter()-started
             results[arm]={'seconds':seconds,'operator_calls':calls,'outer_rounds':rounds,'exact_batch_calls':exact_counts,'norm_ratios':ratios,'max_relative_gamma_defect':max(defects,default=0.),'max_single_raw_gamma_defect':max(raw_defects,default=0.),
-                          'bands':[checked(i,x,r) for i,(x,r) in enumerate(rows)]}
+                          'bands':[checked(i,x,r) for i,(x,r) in enumerate(rows)],'native16_transforms':native_op.transforms if native_op else None,'native16_batches':native_op.batches if native_op else None}
             print(arm,seconds,calls,[(r['iterations'],r['independent_residual'],r['fallbacks']) for r in results[arm]['bands']],flush=True)
-    report={'case':args.case,'compact':args.compact,'project_single':args.project_single,'pair_fp64':args.pair_fp64,'ratio':ratio,'shifts':shifts,'lower':lower,'upper':upper,'q':q,'basis':int(m.sum()),'tol':tol,
+    report={'case':args.case,'compact':args.compact,'project_single':args.project_single,'pair_fp64':args.pair_fp64,'native16':args.native16,'ratio':ratio,'shifts':shifts,'lower':lower,'upper':upper,'q':q,'basis':int(m.sum()),'tol':tol,
             'sdk':__version__,'devices':devices,'numpy':np.__version__,'seed':3335,'potential_sha256':hashlib.sha256(args.plot.read_bytes()).hexdigest(),'results':results}
     args.output.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
 

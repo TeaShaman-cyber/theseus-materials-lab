@@ -39,3 +39,14 @@ class DFT90Tests(unittest.TestCase):
         np.testing.assert_allclose(y,np.fft.fft(x,axis=1,norm='ortho'),atol=1e-12)
         np.testing.assert_allclose(transform_axis(y,1,op,'hybrid6',inverse=True,batch_rows=7),x,atol=1e-12)
         self.assertEqual(op.transforms,2*15*30)
+
+    def test_local_operator_preserves_grid_and_matches_fp64(self):
+        from dft90_native16 import local_operator
+        rng=np.random.default_rng(45)
+        x=rng.normal(size=(90,90))+1j*rng.normal(size=(90,90))
+        v=rng.normal(size=x.shape)
+        op=DFT16(np.fft.fft)
+        actual=local_operator(x,v,op,'hybrid6')
+        expected=np.fft.fftn(v*np.fft.ifftn(x,norm='ortho'),norm='ortho')
+        np.testing.assert_allclose(actual,expected,atol=1e-12)
+        self.assertEqual(op.transforms,4*90*30)
