@@ -1,0 +1,6 @@
+&INPUTPP
+  prefix = 'aiida'
+  outdir = './out/'
+  filplot = 'total-potential.dat'
+  plot_num = 1
+/

@@ -1,0 +1,13 @@
+&INPUTPH
+  epsil = .true.
+  fildyn = 'DYN_MAT/dynamical-matrix-'
+  ldisp = .false.
+  max_seconds = 1200
+  outdir = './out/'
+  prefix = 'aiida'
+  tr2_ph =   1.0000000000d-12
+  trans = .false.
+  verbosity = 'low'
+  zeu = .false.
+/
+      0.0000000000       0.0000000000       0.0000000000

@@ -1,0 +1,76 @@
+name: QE YAG potential spectrum
+on:
+  push:
+    branches: ['research/33-yag-potential-spectrum']
+    paths: ['research/qant/potential/**', '.github/workflows/qe-yag-potential.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spectrum:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      GFORTRAN_UNBUFFERED_ALL: 'y'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Pinned dependencies and source
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-potential"
+          e="$out/evidence"
+          mkdir -p "$e"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          git rev-parse HEAD > "$e/research-revision.txt"
+          bash "$run" "$e/apt.log" 8m sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+          dpkg-query -W gfortran libopenblas-dev libfftw3-dev libopenmpi-dev > "$e/packages.txt"
+          git init -q "$out/qe"
+          rev=209587e2908406990d24ba7b706f5ce3988827cd
+          bash "$run" "$e/fetch.log" 8m git -C "$out/qe" fetch --quiet --depth 1 https://gitlab.com/QEF/q-e.git "$rev"
+          git -C "$out/qe" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$out/qe" rev-parse HEAD)" = "$rev"
+          git -C "$out/qe" rev-parse HEAD > "$e/qe-revision.txt"
+          sha256sum "$out/qe/Modules/plot_io.f90" "$out/qe/PP/src/punch_plot.f90" > "$e/export-source-sha256.txt"
+          bash "$run" "$e/configure.log" 12m cmake -S "$out/qe" -B "$out/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DQE_ENABLE_MPI=ON -DQE_ENABLE_OPENMP=ON -DQE_ENABLE_TEST=OFF -DQE_ENABLE_HDF5=OFF -DQE_ENABLE_SCALAPACK=OFF -DQE_FFTW_VENDOR=FFTW3 -DBLA_VENDOR=OpenBLAS
+          git -C "$out/qe" submodule status > "$e/submodules.txt"
+      - name: Build only SCF and postprocessing
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-potential"
+          bash research/qant/run_logged.sh "$out/evidence/build.log" 45m cmake --build "$out/build" --parallel 4 --target qe_pw_exe qe_pp_exe
+          sha256sum "$out/build/bin/pw.x" "$out/build/bin/pp.x" > "$out/evidence/binary-sha256.txt"
+      - name: Reproduce shared SCF then export total potential
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-potential"
+          e="$out/evidence"
+          run="$GITHUB_WORKSPACE/research/qant/run_logged.sh"
+          QE_YAG_PHASE=prepare bash "$run" "$e/scf-stage.log" 30m bash research/dvanqq/yag_benchmark.sh "$out"
+          cp research/dvanqq/yag/scf.in "$e/scf.in"
+          cp research/qant/potential/pp.in "$out/yag/scf/pp.in"
+          cp research/qant/potential/pp.in "$e/pp.in"
+          cd "$out/yag/scf"
+          bash "$run" "$e/pp.log" 8m mpirun --use-hwthread-cpus -np 4 "$out/build/bin/pp.x" -in pp.in
+          grep -q 'JOB DONE.' "$e/pp.log"
+          test -s total-potential.dat
+          sha256sum total-potential.dat > "$e/potential-sha256.txt"
+          gzip -c total-potential.dat > "$e/total-potential.dat.gz"
+      - name: Spectral truncation and operator error
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qe-potential"
+          python -m venv "$RUNNER_TEMP/potential-venv"
+          p="$RUNNER_TEMP/potential-venv/bin/python"
+          "$p" -m pip install numpy==2.4.0
+          "$p" -m unittest discover -s research/qant/potential -p test_spectrum.py -v
+          bash research/qant/run_logged.sh "$out/evidence/spectrum.log" 8m "$p" research/qant/potential/spectrum.py "$out/yag/scf/total-potential.dat" --output "$out/evidence/spectrum.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qe-yag-potential-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-potential/evidence/
+          retention-days: 7
