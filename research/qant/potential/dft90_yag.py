@@ -7,7 +7,7 @@ from pathlib import Path
 
 import ml_dtypes as md
 import numpy as np
-from dft90_native16 import DFT16, transform_axis
+from dft90_native16 import DFT16, pruned_local_operator, transform_axis
 from gamma_packing import compact_balanced_pair, packed_operator, reflection_indices
 from global_spectral import SpectralCorrection, low_modes
 from projected import apply_projected, basis, crop_spectrum
@@ -22,7 +22,10 @@ def main():
     p.add_argument('scf',type=Path)
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--global-correction',action='store_true')
+    p.add_argument('--factorization',action='store_true')
     args=p.parse_args()
+    if args.factorization and args.global_correction:
+        p.error('choose one experiment')
     v,info=load_plot(args.plot)
     if v.shape!=(128,)*3 or info['nat']!=80 or info['ecutwfc']!=50:
         raise ValueError('unexpected YAG calculation')
@@ -57,12 +60,16 @@ def main():
     result={'sdk':__version__,'devices':devices,'seed':3335,'basis':int(m.sum()),'ratio':.001,
             'potential_sha256':hashlib.sha256(args.plot.read_bytes()).hexdigest(),'results':{}}
     arms=(('hybrid6',False),) if args.global_correction else (('direct',False),('hybrid6',False),('hybrid6',True),('bluestein',False),('bluestein',True))
+    if args.factorization:
+        arms=tuple((name,False) for name in ('hybrid6','hybrid9','prime9','pruned6','pruned9'))
     for method,clip in arms:
         op=DFT16(sdk,clip)
         def local(z):
             grid=lift(z)
             if method=='direct':
                 return packed_operator(grid,w)[m]
+            if method in ('pruned6','pruned9'):
+                return pruned_local_operator(grid,w,m,op,'hybrid6' if method=='pruned6' else 'prime9')[m]
             for axis in range(3):
                 grid=transform_axis(grid,axis,op,method,inverse=True)
             grid*=w

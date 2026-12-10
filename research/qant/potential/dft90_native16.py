@@ -57,13 +57,15 @@ class FFTPlan:
 def bluestein(x,plan):
     n=x.shape[-1]
     m=plan.n
-    if m<2*n-1:
+    if m<2*n-2 or m<n:
         raise ValueError('convolution length too small')
     j=np.arange(n)
     chirp=np.exp(-1j*np.pi*j*j/n)
     h=np.zeros(m,complex)
     h[:n]=chirp.conj()
-    h[-(n-1):]=chirp[1:][::-1].conj()
+    if n>1:
+        # At m=2*n-2 the endpoints ±(n-1) coincide and have equal values.
+        h[-(n-1):]=chirp[1:][::-1].conj()
     a=np.zeros(x.shape[:-1]+(m,),complex)
     a[...,:n]=x*chirp
     # Fixed kernel may be computed and cached in digital FP64, outside the accelerator.
@@ -77,6 +79,16 @@ def transform90(x,op,method):
         return bluestein(x,FFTPlan(256,op))
     if method=='hybrid6':
         return mixed_fft(x,6,15,lambda z:bluestein(z,FFTPlan(16,op)),np.fft.fft)
+    if method=='hybrid9':
+        return mixed_fft(x,9,10,lambda z:bluestein(z,FFTPlan(16,op)),np.fft.fft)
+    if method=='prime9':
+        # Good-Thomas: n=10*n1+9*n2 mod90, k maps to (k mod9,k mod10).
+        grid=(10*np.arange(9)[:,None]+9*np.arange(10))%90
+        z=x[...,grid]
+        z=np.swapaxes(bluestein(np.swapaxes(z,-1,-2),FFTPlan(16,op)),-1,-2)
+        z=np.fft.fft(z,axis=-1)
+        k=np.arange(90)
+        return z[...,k%9,k%10]
     raise ValueError('unknown method')
 
 
@@ -106,6 +118,44 @@ def local_operator(x,v,op,method='hybrid6'):
     for axis in reversed(range(x.ndim)):
         z=transform_axis(z,axis,op,method)
     return z
+
+
+def selected_axis(x,axis,op,method,lines,inverse=False,batch_rows=512):
+    """Apply transform only to selected complete lines, zero elsewhere."""
+    moved=np.moveaxis(x,axis,-1)
+    if lines.shape!=moved.shape[:-1] or moved.shape[-1]!=90 or batch_rows<=0:
+        raise ValueError('invalid axis selection')
+    rows=moved.reshape(-1,90)
+    ids=np.flatnonzero(lines.ravel())
+    out=np.zeros(rows.shape,complex)
+    for i in range(0,len(ids),batch_rows):
+        selected=ids[i:i+batch_rows]
+        block=rows[selected]
+        if inverse:
+            out[selected]=transform90(block.conj(),op,method).conj()/np.sqrt(90)
+        else:
+            out[selected]=transform90(block,op,method)/np.sqrt(90)
+    return np.moveaxis(out.reshape(moved.shape),-1,axis)
+
+
+def pruned_local_operator(x,v,mask,op,method='prime9'):
+    """Structural support propagation; reverse schedule for projected output."""
+    if x.shape!=v.shape or x.shape!=mask.shape or mask.dtype!=bool or not x.ndim or any(n!=90 for n in x.shape):
+        raise ValueError('matching length90 axes and boolean mask required')
+    if np.any(x[~mask]!=0):
+        raise ValueError('input outside known support')
+    support=mask
+    schedule=[]
+    z=x
+    for axis in range(x.ndim):
+        lines=np.any(support,axis=axis)
+        schedule.append(lines)
+        z=selected_axis(z,axis,op,method,lines,inverse=True)
+        support=np.broadcast_to(np.expand_dims(lines,axis),x.shape)
+    z=z*v
+    for axis in reversed(range(x.ndim)):
+        z=selected_axis(z,axis,op,method,schedule[axis])
+    return np.where(mask,z,0)
 
 
 def main():

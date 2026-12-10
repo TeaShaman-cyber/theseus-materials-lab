@@ -50,3 +50,34 @@ class DFT90Tests(unittest.TestCase):
         expected=np.fft.fftn(v*np.fft.ifftn(x,norm='ortho'),norm='ortho')
         np.testing.assert_allclose(actual,expected,atol=1e-12)
         self.assertEqual(op.transforms,4*90*30)
+
+    def test_bluestein9_folded_endpoint(self):
+        from dft90_native16 import bluestein
+        x=np.eye(9,dtype=complex)
+        op=DFT16(np.fft.fft)
+        np.testing.assert_allclose(bluestein(x,FFTPlan(16,op)),np.fft.fft(x),atol=1e-12)
+        self.assertEqual(op.transforms,18)
+        with self.assertRaises(ValueError):
+            bluestein(np.ones((1,10)),FFTPlan(16,op))
+
+    def test_prime_factor90(self):
+        x=np.eye(90,dtype=complex)
+        for method in ('hybrid9','prime9'):
+            op=DFT16(np.fft.fft)
+            y=transform90(x,op,method)
+            np.testing.assert_allclose(y,np.fft.fft(x),atol=1e-12)
+            self.assertEqual(op.transforms,1800)
+
+    def test_pruned_projected_operator(self):
+        from dft90_native16 import pruned_local_operator
+        rng=np.random.default_rng(46)
+        m=np.zeros((90,90),bool); m[:7,:9]=True
+        x=np.zeros(m.shape,complex); x[m]=rng.normal(size=m.sum())+1j*rng.normal(size=m.sum())
+        v=rng.normal(size=m.shape)
+        op=DFT16(np.fft.fft)
+        y=pruned_local_operator(x,v,m,op,'prime9')
+        expected=np.fft.fftn(v*np.fft.ifftn(x,norm='ortho'),norm='ortho')*m
+        np.testing.assert_allclose(y,expected,atol=1e-12)
+        self.assertEqual(op.transforms,2*(9+90)*20)
+        with self.assertRaises(ValueError):
+            pruned_local_operator(x+1,v,m,op,'prime9')
