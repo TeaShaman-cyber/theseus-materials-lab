@@ -1,0 +1,169 @@
+name: YAG NC mesh convergence with qualified QE patches
+on:
+  push:
+    branches: ['research/6-yag-nc-patched']
+    paths: ['research/yag-nc/**', '.github/workflows/yag-nc-patched.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Native dependencies and qualified build
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin ninja-build
+          python -B research/dvanqq/test_combined_receipt.py
+          bash research/dvanqq/full_regression.sh "$RUNNER_TEMP/qe-dvanqq" upstream-all-four
+          src="$RUNNER_TEMP/qe-dvanqq"
+          test "$(cat "$src/evidence/qe-revision.txt")" = 209587e2908406990d24ba7b706f5ce3988827cd
+          echo "8ed27233a443dfb7077b8819ee9f5eddb56210a4e27e56174159c60a2cb20d7f  $src/all-four.patch" | sha256sum -c
+          dst="$RUNNER_TEMP/qe-nc-bin"
+          mkdir "$dst"
+          cp -L "$src/build/bin/"{pw.x,ph.x} "$dst/"
+          cd "$dst"
+          sha256sum pw.x ph.x > binaries.sha256
+          ldd pw.x > pw.ldd
+          ldd ph.x > ph.ldd
+          if grep -q 'not found' *.ldd; then exit 1; fi
+          cp "$src/evidence/"{qe-revision.txt,revision.txt,packages.txt,patch.sha256,physical.log} .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qe-nc-bin-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-nc-bin/
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qe-nc-build-evidence-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-dvanqq/evidence/
+          retention-days: 7
+  dielectric:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        mesh: [2, 3]
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      GFORTRAN_UNBUFFERED_ALL: 'y'
+      OMPI_MCA_pml: ob1
+      OMPI_MCA_btl: self,sm,tcp
+      MESH: ${{ matrix.mesh }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Runtime and exact NC inputs
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/yag-nc"
+          mkdir -p "$out/pseudo" "$out/out" "$out/DYN_MAT"
+          date +%s > "$out/job-start-epoch.txt"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev libfftw3-dev libopenmpi-dev openmpi-bin
+          cp research/yag-nc/"$MESH"/* "$out/"
+          cd "$out"
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD > revision.txt
+          nproc > cpus.txt
+          free -h > memory.txt
+          df -h > disk.txt
+          dpkg-query -W gfortran libopenblas-dev libfftw3-dev libopenmpi-dev > packages.txt
+          curl -fLsS --retry 2 --max-time 120 https://github.com/JuliaMolSim/PseudoLibrary/releases/download/v0.2.2/dojo.nc.sr.pbe.v0_4_1.standard.upf.tar.gz -o dojo.tar.gz
+          echo '263dca03395a13c4a2cc4690fc1344516954be69f1aa7ddfccda2a3a87e9f5e1  dojo.tar.gz' | sha256sum -c
+          tar -xzf dojo.tar.gz -C pseudo Al.upf O.upf Y.upf
+          sha256sum -c checksums.sha256
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qe-nc-bin-${{ github.run_id }}
+          path: ${{ runner.temp }}/qe-nc-bin
+      - name: Verify binaries and SCF
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/qe-nc-bin"
+          out="$RUNNER_TEMP/yag-nc"
+          cd "$bin"
+          sha256sum -c binaries.sha256
+          cmp packages.txt "$out/packages.txt"
+          test "$(cat revision.txt)" = "$GITHUB_SHA"
+          test "$(cat qe-revision.txt)" = 209587e2908406990d24ba7b706f5ce3988827cd
+          chmod +x pw.x ph.x
+          ldd pw.x > "$out/pw.ldd.txt"
+          ldd ph.x > "$out/ph.ldd.txt"
+          if grep -q 'not found' "$out/"*.ldd.txt; then exit 1; fi
+          cp binaries.sha256 "$out/"
+          cd "$out"
+          mpirun --use-hwthread-cpus -np 4 /bin/true
+          date -u +%FT%TZ > scf.started
+          rc=0
+          timeout --kill-after=20s 5700s mpirun --use-hwthread-cpus -np 4 "$bin/pw.x" -in scf.in >scf.out 2>scf.err || rc=$?
+          echo "$rc" >scf.status
+          date -u +%FT%TZ >scf.finished
+          tail -30 scf.out
+          test "$rc" = 0
+          grep -q 'convergence has been achieved' scf.out
+          grep -q 'JOB DONE' scf.out
+          test -s out/aiida.save/data-file-schema.xml
+      - name: Electronic dielectric DFPT
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/qe-nc-bin"
+          cd "$RUNNER_TEMP/yag-nc"
+          # Preserve a ten-minute evidence-upload margin. Only administrative deadline changes.
+          elapsed=$(($(date +%s)-$(cat job-start-epoch.txt)))
+          limit=$((345*60-elapsed))
+          test "$limit" -gt 600
+          inner=$((limit-300))
+          cp ph.in ph-original.in
+          sed -i -E "s/max_seconds = [0-9]+/max_seconds = $inner/" ph.in
+          printf '%s\n' "$limit" > ph-outer-seconds.txt
+          date -u +%FT%TZ >ph.started
+          rc=0
+          timeout --kill-after=20s "${limit}s" mpirun --use-hwthread-cpus -np 4 "$bin/ph.x" -in ph.in >ph.out 2>ph.err || rc=$?
+          echo "$rc" >ph.status
+          date -u +%FT%TZ >ph.finished
+          tail -50 ph.out
+          test "$rc" = 0
+          grep -q 'JOB DONE' ph.out
+          grep -q '<DONE_ELECTRIC_FIELD>true</DONE_ELECTRIC_FIELD>' out/_ph0/aiida.phsave/tensors.xml
+          cp ph.out yag-candidate.log
+          cp ph.status yag-candidate-exit.txt
+          PYTHONPATH="$GITHUB_WORKSPACE/research/dvanqq" python -B - <<'PY'
+          import json, math
+          from pathlib import Path
+          from yag_compare import read_result
+          r=read_result(Path("."),"candidate")
+          assert r["exit"]==0 and r["job_done"] and len(r["epsilon"])==9
+          e=r["epsilon"]
+          assert all(math.isfinite(x) for x in e)
+          d=[e[0],e[4],e[8]]
+          assert min(d)>0
+          r["mean_epsilon"]=sum(d)/3
+          r["diagonal_spread"]=max(d)-min(d)
+          r["max_offdiagonal"]=max(abs(e[i]) for i in [1,2,3,5,6,7])
+          Path("dielectric-result.json").write_text(json.dumps(r,indent=2)+"\n")
+          print(r)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: yag-nc-${{ matrix.mesh }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/yag-nc/*.txt
+            ${{ runner.temp }}/yag-nc/*.in
+            ${{ runner.temp }}/yag-nc/*.sha256
+            ${{ runner.temp }}/yag-nc/scf.*
+            ${{ runner.temp }}/yag-nc/ph.*
+            ${{ runner.temp }}/yag-nc/dielectric-result.json
+            ${{ runner.temp }}/yag-nc/out/_ph0/aiida.phsave/tensors.xml
+            ${{ runner.temp }}/yag-nc/out/_ph0/aiida.phsave/status_run.xml
+          retention-days: 7
