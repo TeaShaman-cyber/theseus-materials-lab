@@ -1,8 +1,5 @@
 name: YAG NC mesh convergence with qualified QE patches
 on:
-  push:
-    branches: ['research/6-yag-nc-patched']
-    paths: ['research/yag-nc/**', '.github/workflows/yag-nc-patched.yml']
   workflow_dispatch:
 permissions:
   contents: read
