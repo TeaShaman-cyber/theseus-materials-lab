@@ -56,8 +56,6 @@ jobs:
       OMP_NUM_THREADS: '1'
       OPENBLAS_NUM_THREADS: '1'
       GFORTRAN_UNBUFFERED_ALL: 'y'
-      OMPI_MCA_pml: ob1
-      OMPI_MCA_btl: self,sm,tcp
       MESH: ${{ matrix.mesh }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -102,7 +100,32 @@ jobs:
           if grep -q 'not found' "$out/"*.ldd.txt; then exit 1; fi
           cp binaries.sha256 "$out/"
           cd "$out"
-          mpirun --use-hwthread-cpus -np 4 /bin/true
+          # A launcher-only /bin/true check cannot exercise MPI_Init_thread.
+          mpirun --version > mpi-version.txt
+          ompi_info --param btl all > mpi-btl.txt
+          cat > mpi-smoke.f90 <<'F90'
+          program smoke
+            use mpi
+            implicit none
+            integer :: ierr, provided, nranks, local, total
+            call MPI_Init_thread(MPI_THREAD_FUNNELED, provided, ierr)
+            if (ierr /= MPI_SUCCESS) stop 1
+            call MPI_Comm_size(MPI_COMM_WORLD, nranks, ierr)
+            local = 1
+            call MPI_Allreduce(local, total, 1, MPI_INTEGER, MPI_SUM, MPI_COMM_WORLD, ierr)
+            if (nranks /= 4 .or. total /= 4 .or. provided < MPI_THREAD_FUNNELED .or. ierr /= MPI_SUCCESS) then
+              call MPI_Abort(MPI_COMM_WORLD, 1, ierr)
+            end if
+            call MPI_Finalize(ierr)
+            if (ierr /= MPI_SUCCESS) stop 1
+          end program smoke
+          F90
+          mpifort mpi-smoke.f90 -o mpi-smoke
+          rc=0
+          timeout 60s mpirun --use-hwthread-cpus -np 4 ./mpi-smoke >mpi-smoke.txt 2>&1 || rc=$?
+          echo "MPI smoke exit=$rc" | tee -a mpi-smoke.txt
+          cat mpi-smoke.txt
+          test "$rc" = 0
           date -u +%FT%TZ > scf.started
           rc=0
           timeout --kill-after=20s 5700s mpirun --use-hwthread-cpus -np 4 "$bin/pw.x" -in scf.in >scf.out 2>scf.err || rc=$?
