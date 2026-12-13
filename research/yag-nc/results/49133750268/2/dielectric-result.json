@@ -1,0 +1,19 @@
+{
+  "exit": 0,
+  "job_done": true,
+  "epsilon": [
+    3.594914833,
+    -1.14e-07,
+    -1.16e-07,
+    -1.16e-07,
+    3.594914833,
+    -1.14e-07,
+    -1.14e-07,
+    -1.16e-07,
+    3.594914833
+  ],
+  "dvanqq_timing": null,
+  "mean_epsilon": 3.5949148329999994,
+  "diagonal_spread": 0.0,
+  "max_offdiagonal": 1.16e-07
+}

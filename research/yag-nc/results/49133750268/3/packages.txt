@@ -1,0 +1,4 @@
+gfortran	4:13.2.0-7ubuntu1
+libfftw3-dev:amd64	3.3.10-1ubuntu3
+libopenblas-dev:amd64	0.3.26+ds-1ubuntu0.1
+libopenmpi-dev:amd64	4.1.6-7ubuntu2
