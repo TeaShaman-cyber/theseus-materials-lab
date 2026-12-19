@@ -64,7 +64,26 @@ def h2_matrix(distance):
     return mat, float(exact), float(mf.e_tot)
 
 
-def neural_h2(expanded=False):
+def h2_problem(distance):
+    import torch as pt
+
+    mat, exact, hf = h2_matrix(distance)
+    h = pt.tensor(mat, dtype=pt.cdouble)
+    eigenvalues, eigenvectors = np.linalg.eigh(mat)
+    ground = pt.tensor(eigenvectors[:, 0], dtype=pt.cdouble)
+    assert abs(float(eigenvalues[0])-exact) < 1e-10
+    gap = float(eigenvalues[1] - eigenvalues[0])
+    assert gap > 1e-8
+    # PySCF CI row = alpha orbital, column = beta orbital.
+    # ANQS direct permutation: even/odd indices carry opposite spin.
+    states = pt.tensor([[int(a == 0), int(b == 0), int(a == 1), int(b == 1)]
+                        for a in range(2) for b in range(2)], dtype=pt.int64)
+    assert pt.all(states.sum(dim=1) == 2)
+    assert pt.all(states[:, ::2].sum(dim=1) == 1)
+    return h, ground, exact, hf, gap, states
+
+
+def h2_ansatz(seed, states, work):
     import torch as pt
     from anqs.base import HilbertSpace
     from anqs.base.qubit_grouping import QubitGroupingConfig
@@ -74,6 +93,25 @@ def neural_h2(expanded=False):
         ParticleNumberSymmetry,
         SpinHalfProjectionSymmetry,
     )
+
+    hs = HilbertSpace(qubit_num=4, device=pt.device("cpu"),
+                      parent_dir=work, rng_seed=seed,
+                      popcount_mode="memory_efficient")
+    masker = LocallyDecomposableMasker(
+        hilbert_space=hs, symmetries=(
+            ParticleNumberSymmetry(hilbert_space=hs, particle_num=2),
+            SpinHalfProjectionSymmetry(hilbert_space=hs, spin=0),
+        ))
+    config = ANQSConfig(qubit_grouping_config=QubitGroupingConfig(qubit_per_qudit=1))
+    model = LogAbsPhaseANQS(hilbert_space=hs, masker=masker, config=config)
+    ids = hs.base_vec2base_idx(states)
+    assert pt.equal(hs.base_idx2base_vec(ids), states)
+    initial = model(ids).detach().clone()
+    return model, ids, initial
+
+
+def neural_h2(expanded=False):
+    import torch as pt
 
     pt.set_num_threads(1)
     seeds = range(400, 412) if expanded else (333, 334, 335)
@@ -135,35 +173,12 @@ def neural_h2(expanded=False):
 
 
     for distance in (0.74, 3.0):
-        mat, exact, hf = h2_matrix(distance)
-        h = pt.tensor(mat, dtype=pt.cdouble)
-        eigenvalues, eigenvectors = np.linalg.eigh(mat)
-        ground = pt.tensor(eigenvectors[:, 0], dtype=pt.cdouble)
-        assert abs(float(eigenvalues[0])-exact) < 1e-10
-        assert float(eigenvalues[1]-eigenvalues[0]) > 1e-8
-        # PySCF CI row = alpha orbital, column = beta orbital.
-        # ANQS direct permutation: even/odd indices carry opposite spin.
-        states = pt.tensor([[int(a == 0), int(b == 0), int(a == 1), int(b == 1)]
-                            for a in range(2) for b in range(2)], dtype=pt.int64)
-        assert pt.all(states.sum(dim=1) == 2)
-        assert pt.all(states[:, ::2].sum(dim=1) == 1)
+        h, ground, exact, hf, _, states = h2_problem(distance)
         for seed in seeds:
             seed_initial = None
             for lr in learning_rates:
                 with tempfile.TemporaryDirectory() as work:
-                    hs = HilbertSpace(qubit_num=4, device=pt.device("cpu"),
-                                      parent_dir=work, rng_seed=seed,
-                                      popcount_mode="memory_efficient")
-                    masker = LocallyDecomposableMasker(
-                        hilbert_space=hs, symmetries=(
-                            ParticleNumberSymmetry(hilbert_space=hs, particle_num=2),
-                            SpinHalfProjectionSymmetry(hilbert_space=hs, spin=0),
-                        ))
-                    config = ANQSConfig(qubit_grouping_config=QubitGroupingConfig(qubit_per_qudit=1))
-                    model = LogAbsPhaseANQS(hilbert_space=hs, masker=masker, config=config)
-                    ids = hs.base_vec2base_idx(states)
-                    assert pt.equal(hs.base_idx2base_vec(ids), states)
-                    initial = model(ids).detach().clone()
+                    model, ids, initial = h2_ansatz(seed, states, work)
                     if seed_initial is None:
                         seed_initial = initial.clone()
                     else:
