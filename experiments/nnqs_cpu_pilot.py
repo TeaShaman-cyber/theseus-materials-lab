@@ -73,6 +73,40 @@ def neural_h2():
     )
 
     pt.set_num_threads(1)
+    def optimize(label, params, amplitudes, h, exact, hf, distance, seed, lr):
+        opt = pt.optim.Adam(params, lr=lr)
+        start = time.perf_counter()
+        best = float("inf")
+        first = None
+        checkpoints = {}
+        for step in range(301):
+            psi = amplitudes()
+            norm = pt.vdot(psi, psi).real
+            assert pt.isfinite(psi).all() and abs(float(norm.detach())-1) < 1e-8
+            energy = (pt.vdot(psi, h @ psi) / norm).real
+            value = float(energy.detach())
+            assert np.isfinite(value) and value >= exact - 1e-9
+            if first is None:
+                first = value
+            best = min(best, value)
+            if step in (0, 25, 100, 300):
+                checkpoints[str(step)] = 1000*(value-exact)
+            if step < 300:
+                opt.zero_grad()
+                energy.backward()
+                opt.step()
+        result = {"distance_A": distance, "seed": seed, "lr": lr,
+                  "representation": label, "exact_FCI_Ha": exact,
+                  "HF_Ha": hf, "initial_Ha": first, "best_Ha": best,
+                  "final_Ha": value, "best_error_mHa": 1000*(best-exact),
+                  "final_error_mHa": 1000*(value-exact),
+                  "norm": float(norm.detach()), "checkpoints_mHa": checkpoints,
+                  "seconds": time.perf_counter()-start,
+                  "peak_rss_KiB": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
+        print(json.dumps(result), flush=True)
+        return first
+
+
     for distance in (0.74, 3.0):
         mat, exact, hf = h2_matrix(distance)
         h = pt.tensor(mat, dtype=pt.cdouble)
@@ -83,45 +117,31 @@ def neural_h2():
         assert pt.all(states.sum(dim=1) == 2)
         assert pt.all(states[:, ::2].sum(dim=1) == 1)
         for seed in (333, 334, 335):
-            with tempfile.TemporaryDirectory() as work:
-                hs = HilbertSpace(qubit_num=4, device=pt.device("cpu"),
-                                  parent_dir=work, rng_seed=seed,
-                                  popcount_mode="memory_efficient")
-                masker = LocallyDecomposableMasker(
-                    hilbert_space=hs, symmetries=(
-                        ParticleNumberSymmetry(hilbert_space=hs, particle_num=2),
-                        SpinHalfProjectionSymmetry(hilbert_space=hs, spin=0),
-                    ))
-                config = ANQSConfig(qubit_grouping_config=QubitGroupingConfig(qubit_per_qudit=1))
-                model = LogAbsPhaseANQS(hilbert_space=hs, masker=masker, config=config)
-                ids = hs.base_vec2base_idx(states)
-                assert pt.equal(hs.base_idx2base_vec(ids), states)
-                opt = pt.optim.Adam(model.parameters(), lr=0.01)
-                start = time.perf_counter()
-                best = float("inf")
-                first = None
-                for step in range(301):
-                    psi = model(ids)
-                    norm = pt.vdot(psi, psi).real
-                    assert pt.isfinite(psi).all() and abs(float(norm.detach())-1) < 1e-8
-                    energy = (pt.vdot(psi, h @ psi) / norm).real
-                    value = float(energy.detach())
-                    assert np.isfinite(value) and value >= exact - 1e-9
-                    if first is None:
-                        first = value
-                    best = min(best, value)
-                    if step < 300:
-                        opt.zero_grad()
-                        energy.backward()
-                        opt.step()
-                print(json.dumps({"distance_A": distance, "seed": seed, "exact_FCI_Ha": exact,
-                                      "HF_Ha": hf, "initial_Ha": first, "best_Ha": best,
-                                      "final_Ha": value, "best_error_mHa": 1000*(best-exact),
-                                      "final_error_mHa": 1000*(value-exact),
-                                      "norm": float(norm.detach()), "seconds": time.perf_counter()-start,
-                                      "peak_rss_KiB": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}),
-                      flush=True)
-                # Accuracy is a measured outcome, not assumed a pass condition.
+            for lr in (0.01, 0.001):
+                with tempfile.TemporaryDirectory() as work:
+                    hs = HilbertSpace(qubit_num=4, device=pt.device("cpu"),
+                                      parent_dir=work, rng_seed=seed,
+                                      popcount_mode="memory_efficient")
+                    masker = LocallyDecomposableMasker(
+                        hilbert_space=hs, symmetries=(
+                            ParticleNumberSymmetry(hilbert_space=hs, particle_num=2),
+                            SpinHalfProjectionSymmetry(hilbert_space=hs, spin=0),
+                        ))
+                    config = ANQSConfig(qubit_grouping_config=QubitGroupingConfig(qubit_per_qudit=1))
+                    model = LogAbsPhaseANQS(hilbert_space=hs, masker=masker, config=config)
+                    ids = hs.base_vec2base_idx(states)
+                    assert pt.equal(hs.base_idx2base_vec(ids), states)
+                    initial = model(ids).detach().clone()
+                    direct = pt.nn.Parameter(initial.clone())
+
+                    def direct_normalized(direct=direct):
+                        return direct / pt.linalg.vector_norm(direct)
+
+                    neural_first = optimize("ANQS", model.parameters(), lambda model=model, ids=ids: model(ids),
+                                            h, exact, hf, distance, seed, lr)
+                    direct_first = optimize("direct_CI", [direct], direct_normalized,
+                                            h, exact, hf, distance, seed, lr)
+                    assert abs(neural_first - direct_first) < 1e-12
 
 
 if __name__ == "__main__":
