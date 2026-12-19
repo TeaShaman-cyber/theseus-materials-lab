@@ -1,4 +1,5 @@
 """Issue #35. Select H4 checkpoint spans without ground-state access."""
+import argparse
 import itertools
 import json
 import sys
@@ -12,6 +13,7 @@ from nnqs_chain import problem, train
 from nnqs_cpu_pilot import chain_ansatz
 
 SEEDS = range(800, 896)
+SCAN_SEEDS = range(900, 964)
 WIDTH = 4
 
 
@@ -69,16 +71,17 @@ def evaluate(records, tensors):
     data = (h.real.numpy(), proj.real.numpy(), ground.real.numpy(), exact, gaps)
     h, _, ground, _, _ = data
     x = np.column_stack([np.array(row["best_state"]) @ np.array([1, 1j]) for row in records])
+    policies = choices(x, h)
+    decision = warning(x, policies["best"][0][0])
     for i, row in enumerate(records):
         for v in (x[:, i], x[:, i].conj()):
             assert abs(np.vdot(v, h @ v).real - exact - row["best"]["mHa"] / 1000) < 1e-10
             assert abs(abs(np.vdot(ground, v))**2 - row["best"]["fidelity"]) < 1e-10
         row["self"] = score(x, data, [i, i], True)
-    policies = choices(x, h)
     results = {k: score(x, data, *v) for k, v in policies.items()}
     for key in ("best", "first", "energy", "overlap", "anchor"):
         assert results["all"]["mHa"] <= results[key]["mHa"] + 1e-6
-    return results
+    return results, decision
 
 
 def checkpoint(seed, states, tensors):
@@ -92,21 +95,32 @@ def checkpoint(seed, states, tensors):
     return result
 
 
-def run(spacing, output):
+def warning(x, winner):
+    """Only ray geometry and the energy winner enter this pre-Ritz test."""
+    minimum = float(min(abs(x[:, winner].conj() @ x)))
+    return {"minimum_overlap": minimum, "policy": "anchor" if minimum < 0.98 else "energy"}
+
+
+def run(spacing, output, seeds=SEEDS):
     pt.set_num_threads(1)
     states, tensors = problem(4, spacing)
-    for start in SEEDS[::WIDTH]:
+    for start in seeds[::WIDTH]:
         records = [checkpoint(seed, states, tensors) for seed in range(start, start + WIDTH)]
         before = time.perf_counter()
-        results = evaluate(records, tensors)
+        results, decision = evaluate(records, tensors)
         elapsed = time.perf_counter() - before
         block = {"spacing": spacing, "records": records, "results": results, "analysis_s": elapsed,
                  "hamiltonian_Ha": tensors[0].real.tolist()}
+        block["warning"] = decision
         print(json.dumps(block, allow_nan=False), file=output, flush=True)
         print(f"spacing={spacing} block={start} complete", flush=True)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("spacing", type=float)
+    parser.add_argument("--scan", action="store_true")
+    args = parser.parse_args()
     stream = sys.stdout
     with redirect_stdout(sys.stderr):
-        run(float(sys.argv[1]), stream)
+        run(args.spacing, stream, SCAN_SEEDS if args.scan else SEEDS)
