@@ -1,12 +1,14 @@
 """Issue #35: match amplitude-evaluation budgets for Adam state controls."""
 import json
 import statistics
+import sys
 import tempfile
 import time
+from contextlib import redirect_stdout
 
 import numpy as np
 import torch as pt
-from nnqs_cpu_pilot import h2_matrix
+from nnqs_cpu_pilot import h2_ansatz, h2_problem
 
 METHODS = (
     ("fixed_001", 0.001, None, False),
@@ -158,49 +160,19 @@ def self_test():
     print("state-control self-tests passed", flush=True)
 
 
-def run():
-    from anqs.base import HilbertSpace
-    from anqs.base.qubit_grouping import QubitGroupingConfig
-    from anqs.stochastic.ansatzes.anqs import ANQSConfig, LogAbsPhaseANQS
-    from anqs.stochastic.maskers import LocallyDecomposableMasker
-    from anqs.stochastic.symmetries import (
-        ParticleNumberSymmetry,
-        SpinHalfProjectionSymmetry,
-    )
-
+def run(output):
     pt.set_num_threads(1)
     self_test()
     rows = []
     for distance in (0.74, 3.0):
-        mat, exact, hf = h2_matrix(distance)
-        h = pt.tensor(mat, dtype=pt.cdouble)
-        eigenvalues, eigenvectors = np.linalg.eigh(mat)
-        ground = pt.tensor(eigenvectors[:, 0], dtype=pt.cdouble)
-        gap = float(eigenvalues[1] - eigenvalues[0])
-        assert abs(float(eigenvalues[0]) - exact) < 1e-10 and gap > 1e-8
-        states = pt.tensor([[int(a == 0), int(b == 0), int(a == 1), int(b == 1)]
-                            for a in range(2) for b in range(2)], dtype=pt.int64)
-        assert pt.all(states.sum(dim=1) == 2)
-        assert pt.all(states[:, ::2].sum(dim=1) == 1)
+        h, ground, exact, hf, gap, states = h2_problem(distance)
         for seed in range(500, 512):
             seed_initial = None
             # Rotate method order across seeds to reduce systematic timing bias.
             order = METHODS[seed % len(METHODS):] + METHODS[:seed % len(METHODS)]
             for method in order:
                 with tempfile.TemporaryDirectory() as work:
-                    hs = HilbertSpace(qubit_num=4, device=pt.device("cpu"),
-                                      parent_dir=work, rng_seed=seed,
-                                      popcount_mode="memory_efficient")
-                    masker = LocallyDecomposableMasker(
-                        hilbert_space=hs, symmetries=(
-                            ParticleNumberSymmetry(hilbert_space=hs, particle_num=2),
-                            SpinHalfProjectionSymmetry(hilbert_space=hs, spin=0),
-                        ))
-                    config = ANQSConfig(qubit_grouping_config=QubitGroupingConfig(qubit_per_qudit=1))
-                    model = LogAbsPhaseANQS(hilbert_space=hs, masker=masker, config=config)
-                    ids = hs.base_vec2base_idx(states)
-                    assert pt.equal(hs.base_idx2base_vec(ids), states)
-                    initial = model(ids).detach().clone()
+                    model, ids, initial = h2_ansatz(seed, states, work)
                     if seed_initial is None:
                         seed_initial = initial.clone()
                     assert pt.equal(initial, seed_initial)
@@ -220,7 +192,7 @@ def run():
                         row.update(distance_A=distance, seed=seed, representation=label,
                                    gap_Ha=gap, exact_FCI_Ha=exact, HF_Ha=hf)
                         rows.append(row)
-                        print(json.dumps({"row": row}, allow_nan=False), flush=True)
+                        print(json.dumps({"row": row}, allow_nan=False), file=output, flush=True)
                     assert displacement(*initial_states) < 1e-24
     assert len(rows) == 288
     assert len({(r["distance_A"], r["representation"], r["seed"], r["method"])
@@ -246,8 +218,11 @@ def run():
                         "n": len(available), "success": sum(p[0] <= 1.6 for p in available),
                         "median_error_mHa": statistics.median(p[0] for p in available) if available else None,
                     }
-                print(json.dumps({"summary": summary}, allow_nan=False), flush=True)
+                print(json.dumps({"summary": summary}, allow_nan=False), file=output, flush=True)
 
 
 if __name__ == "__main__":
-    run()
+    # Keep upstream and self-test diagnostics out of the result stream.
+    result_stream = sys.stdout
+    with redirect_stdout(sys.stderr):
+        run(result_stream)
