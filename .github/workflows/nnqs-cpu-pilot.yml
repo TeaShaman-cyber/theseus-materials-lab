@@ -1,0 +1,61 @@
+name: NNQS CPU pilot
+on:
+  pull_request:
+    paths:
+      - experiments/nnqs_cpu_pilot.py
+      - .github/workflows/nnqs-cpu-pilot.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Independent FCI of archived N2 Hamiltonian
+        run: |
+          set -euo pipefail
+          python -m pip install --no-cache-dir 'pyscf==2.11.0' 'numpy==2.2.6' 'scipy==1.15.3'
+          curl --fail --location --retry 2 -o "$RUNNER_TEMP/FCIDUMP" 'https://raw.githubusercontent.com/xzzeng001/QiankunNet-QSCI/26c51dfb78dc63bf2a6924eda34ac04547cc82d5/all_data/USCI_small_molecule/N2/sto-3g/3.0/QiankunNet/from_stcrath/FCIDUMP'
+          python -m pip freeze
+          cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/experiments/nnqs_cpu_pilot.py" --reference
+  neural:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies and ANQS core
+        run: |
+          set -euo pipefail
+          python -m pip install --no-cache-dir 'torch==2.7.1+cpu' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --no-cache-dir 'pyscf==2.11.0' 'numpy==2.2.6' 'scipy==1.15.3' 'setuptools==80.9.0' 'wheel==0.45.1'
+          git clone --no-checkout https://github.com/Exferro/anqs_quantum_chemistry.git "$RUNNER_TEMP/anqs"
+          git -C "$RUNNER_TEMP/anqs" checkout --detach 4b189c09ffb9a73da2fb4a2bab83e3a714fdc030
+          test "$(git -C "$RUNNER_TEMP/anqs" rev-parse HEAD)" = 4b189c09ffb9a73da2fb4a2bab83e3a714fdc030
+          # Only the ANQS ansatz and maskers are used; no Psi4 or external chemistry wrapper.
+          python -m pip install --no-cache-dir --no-build-isolation --no-deps "$RUNNER_TEMP/anqs"
+          python -m pip freeze
+      - name: H2 exact-enumeration optimization
+        run: python experiments/nnqs_cpu_pilot.py --neural
