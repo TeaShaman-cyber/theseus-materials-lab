@@ -58,4 +58,4 @@ jobs:
           python -m pip install --no-cache-dir --no-build-isolation --no-deps "$RUNNER_TEMP/anqs"
           python -m pip freeze
       - name: H2 exact-enumeration optimization
-        run: python experiments/nnqs_cpu_pilot.py --neural
+        run: python experiments/nnqs_cpu_pilot.py --expanded
