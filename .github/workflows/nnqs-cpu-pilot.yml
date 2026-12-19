@@ -4,6 +4,7 @@ on:
     paths:
       - experiments/nnqs_cpu_pilot.py
       - experiments/nnqs_state_control.py
+      - experiments/nnqs_spin_sr.py
       - .github/workflows/nnqs-cpu-pilot.yml
   workflow_dispatch:
 permissions:
@@ -33,6 +34,10 @@ jobs:
           cd "$RUNNER_TEMP"
           python "$GITHUB_WORKSPACE/experiments/nnqs_cpu_pilot.py" --reference
   neural:
+    strategy:
+      fail-fast: false
+      matrix:
+        experiment: [regression, spin-sr]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -58,10 +63,36 @@ jobs:
           # Only the ANQS ansatz and maskers are used; no Psi4 or external chemistry wrapper.
           python -m pip install --no-cache-dir --no-build-isolation --no-deps "$RUNNER_TEMP/anqs"
           python -m pip freeze
+      - name: Spin-resolved natural gradient and Adam
+        if: matrix.experiment == 'spin-sr'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nnqs-spin-sr.jsonl"
+          python -u experiments/nnqs_spin_sr.py > "$out"
+          python - "$out" <<'PY'
+          import json, sys
+          from itertools import product
+          with open(sys.argv[1]) as f:
+              rows = [json.loads(line) for line in f]
+          keys = [(r["distance"], r["seed"], r["rep"], r["singlet"], r["method"]) for r in rows]
+          expected = set(product((0.74, 3.0), range(600, 612), ("ANQS", "direct"),
+                                 (True, False), ("adam", "sr")))
+          assert len(rows) == len(expected) and set(keys) == expected
+          PY
+          sha256sum "$out"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.experiment == 'spin-sr'
+        with:
+          name: nnqs-spin-sr-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nnqs-spin-sr.jsonl
+          if-no-files-found: error
+          retention-days: 7
       - name: H2 exact-enumeration optimization
+        if: matrix.experiment == 'regression'
         run: python experiments/nnqs_cpu_pilot.py --expanded
 
       - name: H2 state-control experiment (matched evaluation ceiling)
+        if: matrix.experiment == 'regression'
         shell: bash
         run: |
           set -euo pipefail
@@ -77,7 +108,7 @@ jobs:
           PY
           sha256sum "$RUNNER_TEMP/nnqs-state-control/results.jsonl"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+        if: always() && matrix.experiment == 'regression'
         with:
           name: nnqs-state-control-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/nnqs-state-control/results.jsonl
