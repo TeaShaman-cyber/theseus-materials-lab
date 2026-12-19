@@ -44,22 +44,30 @@ def reference_n2():
 
 
 def h2_matrix(distance):
-    mol = gto.M(atom=f"H 0 0 0; H 0 0 {distance}", basis="sto-3g",
+    return chain_matrix(distance, 2)
+
+
+def chain_matrix(distance, n):
+    mol = gto.M(atom=[("H", (0., 0., i * distance)) for i in range(n)], basis="sto-3g",
                 unit="Angstrom", spin=0, verbose=0)
-    mf = scf.RHF(mol).run(conv_tol=1e-12)
+    mf = scf.RHF(mol).run(conv_tol=1e-12, max_cycle=200)
     assert mf.converged
     c = mf.mo_coeff
-    assert c.shape[1] == 2 and mol.nelec == (1, 1)
+    assert c.shape[1] == n and mol.nelec == (n // 2, n // 2)
     h1 = c.T @ mf.get_hcore() @ c
     h2 = ao2mo.kernel(mol, c)
     solver = fci.direct_spin1.FCISolver()
-    exact, _ = solver.kernel(h1, h2, 2, (1, 1), ecore=mol.energy_nuc())
-    eff = solver.absorb_h1e(h1, h2, 2, (1, 1), fac=0.5)
-    basis = np.eye(4).reshape(4, 2, 2)
+    solver.conv_tol = 1e-12
+    exact, _ = solver.kernel(h1, h2, n, mol.nelec, ecore=mol.energy_nuc())
+    assert solver.converged
+    eff = solver.absorb_h1e(h1, h2, n, mol.nelec, fac=0.5)
+    side = fci.cistring.num_strings(n, n // 2)
+    dim = side**2
+    basis = np.eye(dim).reshape(dim, side, side)
     mat = np.column_stack([
-        solver.contract_2e(eff, v, 2, (1, 1)).reshape(4) for v in basis
-    ]) + mol.energy_nuc() * np.eye(4)
-    assert np.allclose(mat, mat.T, atol=1e-12)
+        solver.contract_2e(eff, v, n, mol.nelec).reshape(dim) for v in basis
+    ]) + mol.energy_nuc() * np.eye(dim)
+    assert np.allclose(mat, mat.T, atol=1e-12, rtol=0)
     assert abs(np.linalg.eigvalsh(mat)[0] - exact) < 1e-10
     return mat, float(exact), float(mf.e_tot)
 
@@ -84,6 +92,10 @@ def h2_problem(distance):
 
 
 def h2_ansatz(seed, states, work):
+    return chain_ansatz(seed, states, work, 2)
+
+
+def chain_ansatz(seed, states, work, n):
     import torch as pt
     from anqs.base import HilbertSpace
     from anqs.base.qubit_grouping import QubitGroupingConfig
@@ -94,12 +106,12 @@ def h2_ansatz(seed, states, work):
         SpinHalfProjectionSymmetry,
     )
 
-    hs = HilbertSpace(qubit_num=4, device=pt.device("cpu"),
+    hs = HilbertSpace(qubit_num=2 * n, device=pt.device("cpu"),
                       parent_dir=work, rng_seed=seed,
                       popcount_mode="memory_efficient")
     masker = LocallyDecomposableMasker(
         hilbert_space=hs, symmetries=(
-            ParticleNumberSymmetry(hilbert_space=hs, particle_num=2),
+            ParticleNumberSymmetry(hilbert_space=hs, particle_num=n),
             SpinHalfProjectionSymmetry(hilbert_space=hs, spin=0),
         ))
     config = ANQSConfig(qubit_grouping_config=QubitGroupingConfig(qubit_per_qudit=1))
