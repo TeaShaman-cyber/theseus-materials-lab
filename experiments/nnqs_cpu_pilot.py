@@ -1,0 +1,132 @@
+"""Issue #35: exact-enumeration CPU pilot; no QiankunNet training claim."""
+import argparse
+import hashlib
+import json
+import resource
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+from pyscf import ao2mo, fci, gto, scf
+from pyscf.tools import fcidump
+
+ARCHIVE_FCI = -107.43849085267871
+FCIDUMP_SHA = "f84a1bc3179bd6302252ead465ecd4a0556e4d4d5d7b51919714d0059a8799a4"
+
+
+def reference_n2(path):
+    assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == FCIDUMP_SHA
+    data = fcidump.read(path, verbose=False)
+    n = data["NORB"]
+    ne = data["NELEC"]
+    assert (n, ne, data["MS2"]) == (10, 14, 0)
+    solver = fci.direct_spin1.FCISolver()
+    solver.conv_tol = 1e-11
+    solver.max_cycle = 200
+    solver.max_space = 36
+    start = time.perf_counter()
+    energy, vec = solver.kernel(data["H1"], data["H2"], n, ne, ecore=data["ECORE"])
+    h2 = solver.absorb_h1e(data["H1"], data["H2"], n, ne, fac=0.5)
+    hv = solver.contract_2e(h2, vec, n, ne) + data["ECORE"] * vec
+    residual = float(np.linalg.norm(hv - energy * vec))
+    err = float(energy - ARCHIVE_FCI)
+    out = dict(energy_Ha=float(energy), archived_FCI_Ha=ARCHIVE_FCI,
+               difference_Ha=err, residual_norm_Ha=residual,
+               norm=float(np.linalg.norm(vec)), converged=bool(solver.converged),
+               dimensions=list(vec.shape), seconds=time.perf_counter()-start)
+    print(json.dumps(out), flush=True)
+    assert solver.converged and residual < 1e-5 and abs(err) < 1e-6
+    assert abs(out["norm"] - 1) < 1e-9
+
+
+def h2_matrix(distance):
+    mol = gto.M(atom=f"H 0 0 0; H 0 0 {distance}", basis="sto-3g",
+                unit="Angstrom", spin=0, verbose=0)
+    mf = scf.RHF(mol).run(conv_tol=1e-12)
+    assert mf.converged
+    c = mf.mo_coeff
+    assert c.shape[1] == 2 and mol.nelec == (1, 1)
+    h1 = c.T @ mf.get_hcore() @ c
+    h2 = ao2mo.kernel(mol, c)
+    solver = fci.direct_spin1.FCISolver()
+    exact, _ = solver.kernel(h1, h2, 2, (1, 1), ecore=mol.energy_nuc())
+    eff = solver.absorb_h1e(h1, h2, 2, (1, 1), fac=0.5)
+    basis = np.eye(4).reshape(4, 2, 2)
+    mat = np.column_stack([
+        solver.contract_2e(eff, v, 2, (1, 1)).reshape(4) for v in basis
+    ]) + mol.energy_nuc() * np.eye(4)
+    assert np.allclose(mat, mat.T, atol=1e-12)
+    assert abs(np.linalg.eigvalsh(mat)[0] - exact) < 1e-10
+    return mat, float(exact), float(mf.e_tot)
+
+
+def neural_h2():
+    import torch as pt
+    from anqs.base import HilbertSpace
+    from anqs.base.qubit_grouping import QubitGroupingConfig
+    from anqs.stochastic.ansatzes.anqs import ANQSConfig, LogAbsPhaseANQS
+    from anqs.stochastic.maskers import LocallyDecomposableMasker
+    from anqs.stochastic.symmetries import ParticleNumberSymmetry, SpinHalfProjectionSymmetry
+
+    pt.set_num_threads(1)
+    for distance in (0.74, 3.0):
+        mat, exact, hf = h2_matrix(distance)
+        h = pt.tensor(mat, dtype=pt.cdouble)
+        # PySCF CI row = alpha orbital, column = beta orbital.
+        # ANQS direct permutation: even/odd indices carry opposite spin.
+        states = pt.tensor([[int(a == 0), int(b == 0), int(a == 1), int(b == 1)]
+                            for a in range(2) for b in range(2)], dtype=pt.int64)
+        assert pt.all(states.sum(dim=1) == 2)
+        assert pt.all(states[:, ::2].sum(dim=1) == 1)
+        for seed in (333, 334, 335):
+            with tempfile.TemporaryDirectory() as work:
+                hs = HilbertSpace(qubit_num=4, device=pt.device("cpu"),
+                                  parent_dir=work, rng_seed=seed,
+                                  popcount_mode="memory_efficient")
+                masker = LocallyDecomposableMasker(
+                    hilbert_space=hs, symmetries=(
+                        ParticleNumberSymmetry(hilbert_space=hs, particle_num=2),
+                        SpinHalfProjectionSymmetry(hilbert_space=hs, spin=0),
+                    ))
+                config = ANQSConfig(qubit_grouping_config=QubitGroupingConfig(qubit_per_qudit=1))
+                model = LogAbsPhaseANQS(hilbert_space=hs, masker=masker, config=config)
+                ids = hs.base_vec2base_idx(states)
+                assert pt.equal(hs.base_idx2base_vec(ids), states)
+                opt = pt.optim.Adam(model.parameters(), lr=0.01)
+                start = time.perf_counter()
+                best = float("inf")
+                first = None
+                for step in range(301):
+                    psi = model(ids)
+                    norm = pt.vdot(psi, psi).real
+                    assert pt.isfinite(psi).all() and abs(float(norm.detach())-1) < 1e-8
+                    energy = (pt.vdot(psi, h @ psi) / norm).real
+                    value = float(energy.detach())
+                    assert np.isfinite(value) and value >= exact - 1e-9
+                    if first is None:
+                        first = value
+                    best = min(best, value)
+                    if step < 300:
+                        opt.zero_grad()
+                        energy.backward()
+                        opt.step()
+                print(json.dumps(dict(distance_A=distance, seed=seed, exact_FCI_Ha=exact,
+                                      HF_Ha=hf, initial_Ha=first, best_Ha=best,
+                                      final_Ha=value, best_error_mHa=1000*(best-exact),
+                                      final_error_mHa=1000*(value-exact),
+                                      norm=float(norm.detach()), seconds=time.perf_counter()-start,
+                                      peak_rss_KiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)),
+                      flush=True)
+                # Accuracy is a measured outcome, not assumed a pass condition.
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fcidump")
+    parser.add_argument("--neural", action="store_true")
+    args = parser.parse_args()
+    if args.fcidump:
+        reference_n2(args.fcidump)
+    if args.neural:
+        neural_h2()
