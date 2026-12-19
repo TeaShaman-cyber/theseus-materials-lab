@@ -15,9 +15,12 @@ ARCHIVE_FCI = -107.43849085267871
 FCIDUMP_SHA = "f84a1bc3179bd6302252ead465ecd4a0556e4d4d5d7b51919714d0059a8799a4"
 
 
-def reference_n2(path):
-    assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == FCIDUMP_SHA
-    data = fcidump.read(path, verbose=False)
+def reference_n2():
+    # Fixed name in the isolated runner workspace; no caller-provided path.
+    path = Path("FCIDUMP")
+    assert path.is_file() and not path.is_symlink()
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == FCIDUMP_SHA
+    data = fcidump.read("FCIDUMP", verbose=False)
     n = data["NORB"]
     ne = data["NELEC"]
     assert (n, ne, data["MS2"]) == (10, 14, 0)
@@ -146,10 +149,10 @@ def neural_h2():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--fcidump")
+    parser.add_argument("--reference", action="store_true")
     parser.add_argument("--neural", action="store_true")
     args = parser.parse_args()
-    if args.fcidump:
-        reference_n2(args.fcidump)
+    if args.reference:
+        reference_n2()
     if args.neural:
         neural_h2()

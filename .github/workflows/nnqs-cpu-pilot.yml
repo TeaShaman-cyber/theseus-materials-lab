@@ -29,7 +29,8 @@ jobs:
           python -m pip install --no-cache-dir 'pyscf==2.11.0' 'numpy==2.2.6' 'scipy==1.15.3'
           curl --fail --location --retry 2 -o "$RUNNER_TEMP/FCIDUMP" 'https://raw.githubusercontent.com/xzzeng001/QiankunNet-QSCI/26c51dfb78dc63bf2a6924eda34ac04547cc82d5/all_data/USCI_small_molecule/N2/sto-3g/3.0/QiankunNet/from_stcrath/FCIDUMP'
           python -m pip freeze
-          python experiments/nnqs_cpu_pilot.py --fcidump "$RUNNER_TEMP/FCIDUMP"
+          cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/experiments/nnqs_cpu_pilot.py" --reference
   neural:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
