@@ -64,7 +64,7 @@ def h2_matrix(distance):
     return mat, float(exact), float(mf.e_tot)
 
 
-def neural_h2():
+def neural_h2(expanded=False):
     import torch as pt
     from anqs.base import HilbertSpace
     from anqs.base.qubit_grouping import QubitGroupingConfig
@@ -76,12 +76,19 @@ def neural_h2():
     )
 
     pt.set_num_threads(1)
-    def optimize(label, params, amplitudes, h, exact, hf, distance, seed, lr):
+    seeds = range(400, 412) if expanded else (333, 334, 335)
+    learning_rates = (0.001, 0.003, 0.01) if expanded else (0.01, 0.001)
+
+    def optimize(label, params, amplitudes, h, ground, exact, hf, distance, seed, lr):
         opt = pt.optim.Adam(params, lr=lr)
         start = time.perf_counter()
         best = float("inf")
         first = None
         checkpoints = {}
+        initial_state = None
+        first_step_displacement = None
+        first_target_step = None
+        first_target_seconds = None
         for step in range(301):
             psi = amplitudes()
             norm = pt.vdot(psi, psi).real
@@ -89,10 +96,21 @@ def neural_h2():
             energy = (pt.vdot(psi, h @ psi) / norm).real
             value = float(energy.detach())
             assert np.isfinite(value) and value >= exact - 1e-9
+            state = (psi / pt.sqrt(norm)).detach()
             if first is None:
                 first = value
+                initial_state = state.clone()
+            if step == 1:
+                overlap2 = float(pt.vdot(initial_state, state).abs().square())
+                assert 0.0 <= overlap2 <= 1.0 + 1e-10
+                first_step_displacement = max(0.0, 1.0 - overlap2)
+            fidelity = float(pt.vdot(ground, state).abs().square())
+            assert 0.0 <= fidelity <= 1.0 + 1e-10
+            if value-exact <= 0.0016 and first_target_step is None:
+                first_target_step = step
+                first_target_seconds = time.perf_counter()-start
             best = min(best, value)
-            if step in (0, 25, 100, 300):
+            if step in (0, 1, 25, 100, 300):
                 checkpoints[str(step)] = 1000*(value-exact)
             if step < 300:
                 opt.zero_grad()
@@ -104,6 +122,12 @@ def neural_h2():
                   "final_Ha": value, "best_error_mHa": 1000*(best-exact),
                   "final_error_mHa": 1000*(value-exact),
                   "norm": float(norm.detach()), "checkpoints_mHa": checkpoints,
+                  "first_step_displacement": first_step_displacement,
+                  "initial_fidelity": float(pt.vdot(ground, initial_state).abs().square()),
+                  "final_fidelity": fidelity,
+                  "first_target_step": first_target_step,
+                  "first_target_seconds": first_target_seconds,
+                  "final_target": value-exact <= 0.0016,
                   "seconds": time.perf_counter()-start,
                   "peak_rss_KiB": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
         print(json.dumps(result), flush=True)
@@ -113,14 +137,19 @@ def neural_h2():
     for distance in (0.74, 3.0):
         mat, exact, hf = h2_matrix(distance)
         h = pt.tensor(mat, dtype=pt.cdouble)
+        eigenvalues, eigenvectors = np.linalg.eigh(mat)
+        ground = pt.tensor(eigenvectors[:, 0], dtype=pt.cdouble)
+        assert abs(float(eigenvalues[0])-exact) < 1e-10
+        assert float(eigenvalues[1]-eigenvalues[0]) > 1e-8
         # PySCF CI row = alpha orbital, column = beta orbital.
         # ANQS direct permutation: even/odd indices carry opposite spin.
         states = pt.tensor([[int(a == 0), int(b == 0), int(a == 1), int(b == 1)]
                             for a in range(2) for b in range(2)], dtype=pt.int64)
         assert pt.all(states.sum(dim=1) == 2)
         assert pt.all(states[:, ::2].sum(dim=1) == 1)
-        for seed in (333, 334, 335):
-            for lr in (0.01, 0.001):
+        for seed in seeds:
+            seed_initial = None
+            for lr in learning_rates:
                 with tempfile.TemporaryDirectory() as work:
                     hs = HilbertSpace(qubit_num=4, device=pt.device("cpu"),
                                       parent_dir=work, rng_seed=seed,
@@ -135,15 +164,20 @@ def neural_h2():
                     ids = hs.base_vec2base_idx(states)
                     assert pt.equal(hs.base_idx2base_vec(ids), states)
                     initial = model(ids).detach().clone()
+                    if seed_initial is None:
+                        seed_initial = initial.clone()
+                    else:
+                        assert pt.equal(initial, seed_initial)
                     direct = pt.nn.Parameter(initial.clone())
+                    assert pt.equal(direct.detach(), initial)
 
                     def direct_normalized(direct=direct):
                         return direct / pt.linalg.vector_norm(direct)
 
                     neural_first = optimize("ANQS", model.parameters(), lambda model=model, ids=ids: model(ids),
-                                            h, exact, hf, distance, seed, lr)
+                                            h, ground, exact, hf, distance, seed, lr)
                     direct_first = optimize("direct_CI", [direct], direct_normalized,
-                                            h, exact, hf, distance, seed, lr)
+                                            h, ground, exact, hf, distance, seed, lr)
                     assert abs(neural_first - direct_first) < 1e-12
 
 
@@ -151,8 +185,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--reference", action="store_true")
     parser.add_argument("--neural", action="store_true")
+    parser.add_argument("--expanded", action="store_true")
     args = parser.parse_args()
     if args.reference:
         reference_n2()
-    if args.neural:
-        neural_h2()
+    if args.neural or args.expanded:
+        neural_h2(expanded=args.expanded)
