@@ -31,10 +31,10 @@ def reference_n2(path):
     hv = solver.contract_2e(h2, vec, n, ne) + data["ECORE"] * vec
     residual = float(np.linalg.norm(hv - energy * vec))
     err = float(energy - ARCHIVE_FCI)
-    out = dict(energy_Ha=float(energy), archived_FCI_Ha=ARCHIVE_FCI,
-               difference_Ha=err, residual_norm_Ha=residual,
-               norm=float(np.linalg.norm(vec)), converged=bool(solver.converged),
-               dimensions=list(vec.shape), seconds=time.perf_counter()-start)
+    out = {"energy_Ha": float(energy), "archived_FCI_Ha": ARCHIVE_FCI,
+               "difference_Ha": err, "residual_norm_Ha": residual,
+               "norm": float(np.linalg.norm(vec)), "converged": bool(solver.converged),
+               "dimensions": list(vec.shape), "seconds": time.perf_counter()-start}
     print(json.dumps(out), flush=True)
     assert solver.converged and residual < 1e-5 and abs(err) < 1e-6
     assert abs(out["norm"] - 1) < 1e-9
@@ -67,7 +67,10 @@ def neural_h2():
     from anqs.base.qubit_grouping import QubitGroupingConfig
     from anqs.stochastic.ansatzes.anqs import ANQSConfig, LogAbsPhaseANQS
     from anqs.stochastic.maskers import LocallyDecomposableMasker
-    from anqs.stochastic.symmetries import ParticleNumberSymmetry, SpinHalfProjectionSymmetry
+    from anqs.stochastic.symmetries import (
+        ParticleNumberSymmetry,
+        SpinHalfProjectionSymmetry,
+    )
 
     pt.set_num_threads(1)
     for distance in (0.74, 3.0):
@@ -111,12 +114,12 @@ def neural_h2():
                         opt.zero_grad()
                         energy.backward()
                         opt.step()
-                print(json.dumps(dict(distance_A=distance, seed=seed, exact_FCI_Ha=exact,
-                                      HF_Ha=hf, initial_Ha=first, best_Ha=best,
-                                      final_Ha=value, best_error_mHa=1000*(best-exact),
-                                      final_error_mHa=1000*(value-exact),
-                                      norm=float(norm.detach()), seconds=time.perf_counter()-start,
-                                      peak_rss_KiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)),
+                print(json.dumps({"distance_A": distance, "seed": seed, "exact_FCI_Ha": exact,
+                                      "HF_Ha": hf, "initial_Ha": first, "best_Ha": best,
+                                      "final_Ha": value, "best_error_mHa": 1000*(best-exact),
+                                      "final_error_mHa": 1000*(value-exact),
+                                      "norm": float(norm.detach()), "seconds": time.perf_counter()-start,
+                                      "peak_rss_KiB": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}),
                       flush=True)
                 # Accuracy is a measured outcome, not assumed a pass condition.
 
